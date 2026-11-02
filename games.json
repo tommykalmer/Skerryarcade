@@ -441,12 +441,12 @@
     "summary": "Tap to throw. Every axe has to stick in the spinning shield without hitting the ones already there. Thirty stages, six bosses, a daily gauntlet and duels on one shield.",
     "about": [
       "A wooden shield spins in front of you and you hold a stack of axes. Tap to throw one. It sticks where it lands, and the next one must not hit it. Use all your axes and the shield bursts apart. Hit an axe and it is over.",
-      "Every stage spins its own way: steady, speeding up, braking, swinging back and forth. Some shields come with axes already stuck in them, and apples on the rim pay out coins. Every fifth stage is a boss, from the Old Oak and the Troll Shield to the Giant's Eye, and beating a boss sets your checkpoint and wins you its axe.",
+      "Every stage spins its own way: steady, speeding up, braking, swinging back and forth. Some shields come with axes already stuck in them, and apples on the rim pay out coins. Every fifth stage is a boss, from the Old Oak and the Troll Shield to the Giant's Eye, and beating a boss wins you its axe. Every stage you clear is saved, so you always pick up at the one that beat you.",
       "The daily gauntlet is eight stages with one life, the same for everyone that day. For two players, take turns on one shield with a friend on the same phone, or take on Sigrid, Bjorn and the Jarl. The first to hit an axe loses."
     ],
     "features": [
       "30 stages and six bosses, then endless",
-      "Checkpoints after every boss and an axe to win from each",
+      "Progress saved after every stage and an axe to win from each boss",
       "Daily gauntlet with streaks and a shareable result",
       "Duel on one shield, with a friend or vs the computer"
     ],

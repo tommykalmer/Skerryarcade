@@ -208,6 +208,8 @@ const SKINS = [
 
 /* ---------------- saves ---------------- */
 let save = Object.assign({ best: 0, checkpoint: 1, bosses: 0, coins: 0, games: 0, axes: 0, skin: "classic", sound: true, daily: { day: 0, best: 0 }, streak: { last: 0, n: 0 }, beaten: {} }, SDK.load("save", {}));
+// every cleared stage is saved: you always continue from the first stage you have not beaten
+save.checkpoint = Math.max(save.checkpoint || 1, (save.best || 0) + 1);
 const store = () => SDK.save("save", save);
 const skinOwned = s => s.need === null || save.bosses > s.need;
 let skin = SKINS.find(s => s.id === save.skin && skinOwned(s)) || SKINS[0];
@@ -367,7 +369,7 @@ function clearStage(){
   let reward = 0, unl = "";
   if (!duel() && mode === "campaign") {
     if (st.n > save.best) save.best = st.n;
-    if (st.n % 5 === 0) save.checkpoint = Math.max(save.checkpoint, st.n + 1);
+    save.checkpoint = Math.max(save.checkpoint, st.n + 1);
     reward = st.boss ? 10 : 1; save.coins += reward; runCoins += reward;
     if (st.boss && st.bossIdx === save.bosses && save.bosses < CHAPTERS) { save.bosses++; unl = SKINS[save.bosses].name + " axe won!"; SDK.happytime(); setTimeout(() => Sound.win(), 300); }
     store(); SDK.levelEnd("stage_" + st.n, "win", score);
@@ -410,7 +412,7 @@ function gameOver(dailyDone){
     $("overKick").textContent = st.boss ? "BOSS · " + BOSSES[st.bossIdx].name.toUpperCase() : "STAGE " + st.n;
     $("overBig").textContent = "Clang!"; $("overBig").style.color = "";
     const cp = save.checkpoint;
-    $("overSub").textContent = "You reached stage " + st.n + ". " + (cp > 1 ? "Your checkpoint is stage " + cp + "." : "Beat the first boss at stage 5 to set a checkpoint.") + (runCoins ? " +" + runCoins + " coins." : "");
+    $("overSub").textContent = "You reached stage " + st.n + ". " + (cp > 1 ? "Progress saved: you continue from stage " + cp + "." : "Clear a stage to save your progress.") + (runCoins ? " +" + runCoins + " coins." : "");
     $("contBtn").hidden = contUsed; $("contBtn").disabled = save.coins < 40;
     $("againLbl").textContent = "Play from stage " + cp;
     SDK.levelEnd("stage_" + st.n, "lose", score); SDK.event("run_end", { stage: st.n, score });
