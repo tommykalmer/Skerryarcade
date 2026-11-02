@@ -313,6 +313,134 @@
     "featured": 2
   },
   {
+    "slug": "puck-rush",
+    "title": "Puck Rush",
+    "source": "local",
+    "entry": "index.html",
+    "accent": "#FF4D8D",
+    "tagline": "Neon air hockey for two thumbs. First to 7 wins.",
+    "summary": "Fast air hockey on a glowing table. Drag your paddle, slam the puck off the walls and into the other goal. Play the computer or lay the phone flat and play a friend, one thumb each.",
+    "about": [
+      "Drag your paddle around your half of the table. The faster it moves when it meets the puck, the harder the shot, so swing through the puck to slam it. Bank it off the side walls to get past a paddle in the way. First to seven goals wins the match.",
+      "Three computer rivals wait for you. Pip is slow but stubborn, Blitz has fast hands and Ace reads every bounce and loves a bank shot. Beat one to unlock the next.",
+      "Two players play on one phone or tablet. Lay it flat between you, and each of you controls the paddle on your own end with a thumb. The score is painted on the table facing each player, so nobody has to read upside down."
+    ],
+    "features": [
+      "Real puck physics with slams, bank shots and goal posts",
+      "Three computer rivals to unlock",
+      "2 players on one phone, one thumb each",
+      "Neon table, sound and vibration on every hit"
+    ],
+    "controls": [
+      [
+        "Move your paddle",
+        "Move the mouse",
+        "Drag on your half"
+      ],
+      [
+        "Second player",
+        "WASD keys",
+        "Drag on the other half"
+      ],
+      [
+        "Pause",
+        "P or Esc",
+        "Pause button"
+      ],
+      [
+        "Sound on or off",
+        "M",
+        "Sound button"
+      ]
+    ],
+    "facts": {
+      "Genre": "Air hockey",
+      "A round": "Two to four minutes",
+      "Players": "1 vs the computer, or 2 on one phone",
+      "Progress": "Wins and unlocked rivals saved in this browser"
+    },
+    "keywords": "air hockey, air hockey game, 2 player game one phone, hockey game, free online game",
+    "touchOrientation": "portrait",
+    "categories": [
+      "sports",
+      "two-player",
+      "action"
+    ],
+    "tags": [
+      "Air hockey",
+      "2 players",
+      "Vs computer",
+      "Physics",
+      "Play with friends"
+    ],
+    "added": "2026-11-02",
+    "featured": 0
+  },
+  {
+    "slug": "stone-slide",
+    "title": "Stone Slide",
+    "source": "local",
+    "entry": "index.html",
+    "accent": "#3A7BFF",
+    "tagline": "Curling for one phone. Curl it, sweep it, own the house.",
+    "summary": "Slide curling stones down the ice and get closest to the middle of the house. Curl around guards, knock your rival's stones out and sweep your own home. Play the computer or a friend on the same phone.",
+    "about": [
+      "Pull back on the ice to aim and set the power, then let go. A dotted line shows where a straight stone would stop, but every stone curls, so pick which way it bends and aim off to the side. While it slides, swipe fast back and forth to sweep: the stone goes farther and curls less.",
+      "Each player throws four stones an end. When the last one stops, the stone closest to the button scores, plus every other stone of the same colour closer than the other side's best. The side that didn't score gets the last stone next end. Three ends make a match, with extra ends if it's tied.",
+      "Flurry throws with big swings, Birch reads the ice and Granite never misses the house. Beat them in order, or hand the phone back and forth with a friend. Both of you can sweep."
+    ],
+    "features": [
+      "Real curl, collisions and sweeping",
+      "Draws, guards, takeouts and tap-backs",
+      "Three computer rivals that plan their shots",
+      "2 players on one phone"
+    ],
+    "controls": [
+      [
+        "Aim and throw",
+        "Drag back with the mouse, release",
+        "Pull back, let go"
+      ],
+      [
+        "Curl left or right",
+        "A / D or the curl buttons",
+        "Curl buttons"
+      ],
+      [
+        "Sweep",
+        "Hold Space, or swipe fast",
+        "Swipe fast back and forth"
+      ],
+      [
+        "Pause",
+        "P or Esc",
+        "Pause button"
+      ]
+    ],
+    "facts": {
+      "Genre": "Curling",
+      "A round": "Five to eight minutes",
+      "Players": "1 vs the computer, or 2 on one phone",
+      "Progress": "Wins, best end and unlocked rivals saved in this browser"
+    },
+    "keywords": "curling, curling game, winter sports game, 2 player game one phone, free online game",
+    "touchOrientation": "portrait",
+    "categories": [
+      "sports",
+      "two-player",
+      "strategy"
+    ],
+    "tags": [
+      "Curling",
+      "Winter",
+      "2 players",
+      "Vs computer",
+      "Physics"
+    ],
+    "added": "2026-11-02",
+    "featured": 0
+  },
+  {
     "slug": "cup-clash",
     "title": "Cup Clash",
     "source": "local",
