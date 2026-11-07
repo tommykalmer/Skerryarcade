@@ -989,5 +989,137 @@
     ],
     "added": "2026-10-30",
     "featured": 0
+  },
+  {
+    "slug": "reel-rivals",
+    "title": "Reel Rivals",
+    "source": "local",
+    "entry": "index.html",
+    "accent": "#46E0BE",
+    "tagline": "Cast, hook and land the heaviest bag on the lake.",
+    "summary": "A fishing duel. Cast your lure, set the hook the moment a fish bites and fight it in without snapping the line. Heaviest catch wins, against the computer or a friend on the same phone.",
+    "about": [
+      "Pull back and let go to cast. Hold to reel the lure in, let go to let it sink, and tap to make it dart. Every fish has its own habits: perch and roach hang in the shallows, zander hug the bottom, and a pike will chase a fast lure across the lake.",
+      "When a fish bites you have a split second to set the hook. Then the fight starts: hold to reel and watch the line meter. When a big fish makes a run, let go or the line snaps. Give it too much slack and it shakes the hook.",
+      "A match is four casts each and the heaviest total wins. Take on Minnow, Hooksy and Old Salt, who only goes for the big ones, or pass the phone to a friend and fish turn by turn.",
+      "The daily lake is the same for everyone. Five casts, one total, a streak to keep alive, and a fish book that remembers your record for every species, including the rare golden carp."
+    ],
+    "features": [
+      "Seven species with their own habits, plus the odd old boot",
+      "Line-tension fights with runs, snaps and slack",
+      "Three computer anglers, or 2 players on one phone",
+      "Daily lake with a streak and a fish book of records"
+    ],
+    "controls": [
+      [
+        "Cast",
+        "Drag back with the mouse, release",
+        "Pull back, let go"
+      ],
+      [
+        "Reel in",
+        "Hold the mouse button or Space",
+        "Hold your finger down"
+      ],
+      [
+        "Twitch the lure",
+        "Click or tap Space",
+        "Quick tap"
+      ],
+      [
+        "Set the hook",
+        "Click or Space when it bites",
+        "Tap when it bites"
+      ],
+      [
+        "Pause",
+        "P or Esc",
+        "Pause button"
+      ]
+    ],
+    "facts": {
+      "Genre": "Fishing",
+      "A round": "Four casts each, about four minutes",
+      "Players": "1 vs the computer, or 2 on one phone",
+      "Progress": "Fish book, records, rivals and daily streak saved in this browser"
+    },
+    "keywords": "fishing game, fishing game online, free fishing game, 2 player game one phone, pike fishing, daily challenge",
+    "touchOrientation": "any",
+    "categories": [
+      "sports",
+      "two-player",
+      "casual"
+    ],
+    "tags": [
+      "Fishing",
+      "2 players",
+      "Vs computer",
+      "Daily challenge",
+      "Relaxing"
+    ],
+    "added": "2026-11-07",
+    "featured": 0
+  },
+  {
+    "slug": "slalom-rush",
+    "title": "Slalom Rush",
+    "source": "local",
+    "entry": "index.html",
+    "accent": "#FF4B5C",
+    "tagline": "Carve through the gates and beat the ghost to the finish.",
+    "summary": "Downhill slalom against a ghost. Steer through every gate, tuck on the straights and shave hundredths off your time. Race the computer or a friend on the same phone, with a new daily course every day.",
+    "about": [
+      "Touch and hold to steer: your skier carves toward your finger. Let go and they tuck, skis straight down the fall line, for top speed. Hard turns scrub speed, so the fastest skiers find the smooth line between the flags.",
+      "Pass between the two flags of every gate. Miss one and two seconds go on your time. Clip a pole and you lose speed. Rollers throw you in the air, and the nets at the side of the piste are slower than you think.",
+      "Every run you race a ghost and see the split at every gate, green when you are ahead and red when you are behind. Beat Bunny, Carver and Avalanche over two runs, or hand the phone to a friend: two runs each, and the leader goes last.",
+      "The daily course is the same for everyone. Go for gold, silver or bronze, race your own best run as a ghost and keep your streak going."
+    ],
+    "features": [
+      "Real carving physics: turn, tuck and speed",
+      "Ghost racing with live splits at every gate",
+      "Three computer skiers, or 2 players on one phone",
+      "Daily course with medals, a streak and your best run as a ghost"
+    ],
+    "controls": [
+      [
+        "Steer",
+        "← → or A D",
+        "Hold your finger where you want to go"
+      ],
+      [
+        "Tuck",
+        "Let go of the keys or press ↓",
+        "Lift your finger"
+      ],
+      [
+        "Pause",
+        "P or Esc",
+        "Pause button"
+      ]
+    ],
+    "facts": {
+      "Genre": "Skiing, racing",
+      "A round": "Two runs of about 35 seconds",
+      "Players": "1 vs the computer, or 2 on one phone",
+      "Progress": "Top speed, rivals, medals and daily streak saved in this browser"
+    },
+    "keywords": "ski game, skiing game online, slalom game, downhill ski racing, free ski game, 2 player game one phone, winter sports game",
+    "touchOrientation": "portrait",
+    "categories": [
+      "sports",
+      "racing",
+      "two-player"
+    ],
+    "tags": [
+      "Skiing",
+      "Slalom",
+      "Winter",
+      "Ghost race",
+      "2 players",
+      "Vs computer",
+      "Daily challenge"
+    ],
+    "added": "2026-11-07",
+    "featured": 0
   }
 ]
