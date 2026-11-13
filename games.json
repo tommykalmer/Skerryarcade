@@ -1121,5 +1121,72 @@
     ],
     "added": "2026-11-07",
     "featured": 0
+  },
+  {
+    "slug": "dig-duel",
+    "title": "Dig Duel",
+    "source": "local",
+    "entry": "index.html",
+    "accent": "#FFC21A",
+    "tagline": "Two diggers, one pit. Scoop, swing, dump and dig out the gold first.",
+    "summary": "An excavator duel in a shared pit. Scoop the dirt, swing to your dump truck and let go to load it. Fill trucks for bonuses and dig out gold, gems and buried treasure before your rival does. Play the computer or a friend on the same phone.",
+    "about": [
+      "Touch the dirt and drag toward your digger: the bucket bites in, curls up as it fills and slows down in hard clay. Keep holding, slide over your truck and let go. The bucket opens right where you lift your finger, so aim well or the load ends up back in the pit.",
+      "Every tonne in your truck scores, and a full truck drives off with a bonus while the next one backs in. The real points are buried: gold nuggets, gems, a fossil and a treasure chest right in the middle of the pit where both diggers can reach it. A find only counts once it lands in your truck.",
+      "Take on Pip, Rusty and Titan, each faster and greedier than the last, or turn the phone sideways and hand one side to a friend. Both diggers work the same pit at the same time, so you can grab the gold right in front of them.",
+      "The daily dig is the same site for everyone. Go for bronze, silver or gold and keep your streak going."
+    ],
+    "features": [
+      "Real arm and bucket physics: dig, curl, swing and dump",
+      "Shared pit with buried gold, gems and a treasure chest",
+      "Three computer rivals, or 2 players at once on one phone",
+      "Daily dig with medals and a streak"
+    ],
+    "controls": [
+      [
+        "Dig",
+        "Mouse: hold and drag through the dirt. Keys: WASD or arrows",
+        "Touch the dirt and drag toward your digger"
+      ],
+      [
+        "Dump",
+        "Release the mouse, or press Space",
+        "Slide over your truck and let go"
+      ],
+      [
+        "2 players",
+        "Player 1: WASD + Space. Player 2: arrows + Enter",
+        "Phone sideways, left half and right half"
+      ],
+      [
+        "Pause",
+        "P or Esc",
+        "Pause button"
+      ]
+    ],
+    "facts": {
+      "Genre": "Excavator simulator, digging duel",
+      "A round": "One 90-second shift",
+      "Players": "1 vs the computer, or 2 at once on one phone",
+      "Progress": "Wins, best shift, rivals, medals and daily streak saved in this browser"
+    },
+    "keywords": "excavator game, digger game, digging game online, excavator simulator, construction game, dump truck game, 2 player game one phone, free excavator game",
+    "touchOrientation": "landscape",
+    "categories": [
+      "simulation",
+      "two-player",
+      "casual"
+    ],
+    "tags": [
+      "Excavator",
+      "Digging",
+      "Construction",
+      "Treasure",
+      "2 players",
+      "Vs computer",
+      "Daily challenge"
+    ],
+    "added": "2026-11-13",
+    "featured": 0
   }
 ]
