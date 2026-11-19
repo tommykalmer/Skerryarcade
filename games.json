@@ -1188,5 +1188,75 @@
     ],
     "added": "2026-11-13",
     "featured": 0
+  },
+  {
+    "slug": "dig-site",
+    "title": "Dig Site",
+    "source": "local",
+    "entry": "index.html",
+    "accent": "#F2B10C",
+    "tagline": "3D excavator simulator. Sit in the cab, work the joysticks, load the trucks.",
+    "summary": "A 3D excavator simulator. Sit in the cab or watch from outside, work the boom, stick, bucket and swing with two joysticks, and dig real soil. Load dump trucks, dig a foundation to grade or hunt for buried treasure.",
+    "about": [
+      "Climb into the cab of a 22-tonne crawler excavator. The two joysticks work like the real thing: one swings the house and moves the stick, the other lifts the boom and curls the bucket. Pick ISO or SAE, the two patterns real machines use.",
+      "The ground is real dirt. The teeth bite in and the bucket fills, the hydraulics slow down in heavy clay and stall against the hard bottom. Whatever you dump piles up and slides until it settles. Under the topsoil lie orange clay, sand and rock.",
+      "Load the trucks against the clock, dig a foundation to exactly one metre while the ground turns green on grade, or follow the metal detector to a buried chest, a dinosaur skull and a nest of gold. Switch the sticks to travel mode and drive the tracks to reach further.",
+      "Switch between the cab view and the outside view at any time. In free dig there's no clock, just a site, a machine and trucks that keep coming."
+    ],
+    "features": [
+      "Cab view and outside view",
+      "Real twin-joystick controls, ISO or SAE pattern",
+      "Diggable ground with soil layers, slopes and spoil piles",
+      "Three timed missions with stars, plus free dig"
+    ],
+    "controls": [
+      [
+        "Left stick",
+        "W/S stick out and in, A/D swing (ISO)",
+        "Left joystick"
+      ],
+      [
+        "Right stick",
+        "Up/Down boom, Left/Right curl and dump (ISO)",
+        "Right joystick"
+      ],
+      [
+        "View",
+        "C switches cab and outside, drag to look",
+        "CAB button, drag the screen, pinch to zoom"
+      ],
+      [
+        "Drive",
+        "T for travel mode, the sticks drive the tracks",
+        "DRIVE button"
+      ],
+      [
+        "Pause",
+        "P or Esc. Gamepads work too",
+        "Pause button"
+      ]
+    ],
+    "facts": {
+      "Genre": "Excavator simulator",
+      "Missions": "Load the trucks, dig a foundation, treasure hunt, free dig",
+      "Players": "1",
+      "Progress": "Best times and stars saved in this browser"
+    },
+    "keywords": "excavator simulator, excavator game 3d, digger simulator, construction simulator online, dump truck game, free excavator game, digging game",
+    "touchOrientation": "landscape",
+    "categories": [
+      "simulation",
+      "casual"
+    ],
+    "tags": [
+      "Excavator",
+      "Simulator",
+      "3D",
+      "Construction",
+      "Digging",
+      "Trucks"
+    ],
+    "added": "2026-11-19",
+    "featured": 0
   }
 ]
