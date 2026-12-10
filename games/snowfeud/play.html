@@ -1,0 +1,2855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>SNOWFEUD — penguin artillery over links</title>
+<meta name="description" content="Turn-based penguin artillery. Fire, send the link, they fire back. No apps, no accounts.">
+<meta property="og:title" content="SNOWFEUD — your move">
+<meta property="og:description" content="A snowball is heading for your penguins. Open to see where it lands.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='36' fill='%23EFF6FF'/><circle cx='42' cy='44' r='5' fill='%23131E42'/></svg>">
+<meta name="theme-color" content="#0D1530">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SnowFeud">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<!-- ADSENSE: replace ca-pub-XXXXXXXXXXXXXXXX with your real publisher ID (same one used on Compass Network) -->
+<!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
+<style>
+  :root{
+    --night0:#070B1E; --night1:#0D1530; --night2:#131E42;
+    --green:#5EF2B8; --violet:#9D7BFF; --ice:#8FD8FF;
+    --snow:#EFF6FF; --dim:#8A94B8; --amber:#FFC46B;
+    --panel:rgba(13,21,48,.78); --line:rgba(143,216,255,.18);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{
+    background:var(--night0); color:var(--snow);
+    font-family:'Space Grotesk',system-ui,sans-serif;
+    touch-action:none; user-select:none;-webkit-user-select:none;
+    position:fixed;inset:0;
+  }
+  #game{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .mono{font-family:'JetBrains Mono',monospace}
+
+  /* ---------- top HUD: HP + wind ---------- */
+  #hud{
+    position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);
+    left:0;right:0;z-index:5;pointer-events:none;
+    display:flex;align-items:center;justify-content:center;gap:12px;
+    padding:0 14px;
+  }
+  .hpWrap{flex:1;max-width:230px}
+  .hpName{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin-bottom:3px}
+  .miniBars{display:flex;gap:4px}
+  .miniBar{flex:1;height:7px;border-radius:4px;background:rgba(19,30,66,.8);
+    border:1px solid var(--line);overflow:hidden}
+  .miniFill{height:100%;border-radius:3px;transition:width .5s cubic-bezier(.2,.8,.3,1)}
+  #hpL .miniFill{background:linear-gradient(90deg,#2E9D77,var(--green))}
+  #hpR .miniFill{background:linear-gradient(90deg,#6A4FC7,var(--violet))}
+  #hpR .hpName{text-align:right}
+  #wind{
+    display:flex;flex-direction:column;align-items:center;min-width:74px;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:5px 10px;
+  }
+  #windLbl{font-size:9px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase}
+  #windVal{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;color:var(--ice)}
+
+  /* ---------- turn banner ---------- */
+  #banner{
+    position:fixed;top:calc(env(safe-area-inset-top,0px) + 62px);left:0;right:0;
+    text-align:center;z-index:5;pointer-events:none;
+    font-weight:700;font-size:14px;letter-spacing:.2em;text-transform:uppercase;
+    opacity:0;transition:opacity .3s;
+  }
+  #banner.on{opacity:1}
+
+  /* ---------- unit switch pill ---------- */
+  /* ---------- bottom HUD group: aim hint, unit switch, walk controls, weapons ----------
+     One positioned flex column instead of five independently-offset elements --
+     keeps everything grouped together regardless of viewport shape (this is what
+     broke in landscape before: fixed pixel offsets from the bottom made sense in a
+     tall portrait view but scattered mid-screen on a short landscape one). */
+  #bottomHud{
+    position:fixed; left:50%; transform:translateX(-50%);
+    bottom:env(safe-area-inset-bottom,0px);
+    z-index:6; display:flex; flex-direction:column; align-items:center; gap:9px;
+    padding-bottom:14px; transition:opacity .15s;
+  }
+  #unitSwitch{
+    display:none;
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:8px 16px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--snow);cursor:pointer;white-space:nowrap;
+  }
+  #unitSwitch.on{display:block}
+
+  /* ---------- walk controls ---------- */
+  #walkRow{
+    display:none;align-items:center;gap:10px;
+  }
+  #walkRow.on{display:flex}
+  .walkBtn{
+    width:38px;height:38px;border-radius:50%;flex-shrink:0;
+    background:var(--panel);border:1px solid var(--line);color:var(--snow);
+    font-size:14px;display:flex;align-items:center;justify-content:center;
+  }
+  .walkBtn:active{background:rgba(143,216,255,.22)}
+  #walkGauge{
+    width:92px;height:6px;border-radius:999px;background:rgba(143,216,255,.12);
+    border:1px solid var(--line);overflow:hidden;position:relative;
+  }
+  #walkGaugeFill{
+    position:absolute;top:0;bottom:0;left:50%;width:0%;
+    background:linear-gradient(90deg, var(--ice), var(--violet));
+  }
+  #walkRow.warn #walkGaugeFill{ background:linear-gradient(90deg, var(--amber), #FF7A6B); }
+  #walkWarn{
+    display:none;
+    font-size:11px;letter-spacing:.03em;color:var(--amber);white-space:nowrap;text-align:center;
+  }
+  #walkWarn.on{display:block}
+
+  /* ---------- cancel-throw zone ---------- */
+  #cancelZone{
+    position:fixed;bottom:0;left:0;right:0;height:90px;z-index:8;pointer-events:none;
+    display:flex;align-items:flex-end;justify-content:center;
+    padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
+    background:linear-gradient(0deg,rgba(255,122,107,.32),rgba(255,122,107,0));
+    color:#FF7A6B;font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    opacity:0;transition:opacity .15s;
+  }
+  #cancelZone.on{opacity:1}
+  #cancelHint{
+    text-align:center;pointer-events:none;
+    font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,122,107,.55);
+    display:none;
+  }
+  #cancelHint.on{display:block}
+  #bottomHud.dimmed{opacity:.16;transition:opacity .15s}
+
+  /* ---------- in-app-browser hint banner ---------- */
+  #iabBanner{
+    position:fixed;top:0;left:0;right:0;z-index:50;display:none;
+    background:linear-gradient(180deg,#131E42,#0D1530);
+    border-bottom:1px solid var(--line);
+    padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;
+    font-size:12.5px;line-height:1.5;color:var(--snow);text-align:center;
+  }
+  #iabBanner.on{display:block}
+
+  /* ---------- analytics consent banner ---------- */
+  #gaBanner{
+    position:fixed;bottom:0;left:0;right:0;z-index:50;display:none;
+    background:linear-gradient(0deg,#131E42,#0D1530);
+    border-top:1px solid var(--line);
+    padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);
+    font-size:12.5px;line-height:1.5;color:var(--snow);text-align:center;
+  }
+  #gaBanner.on{display:block}
+  #gaBanner .gaBtns{display:flex;gap:8px;justify-content:center;margin-top:9px}
+  #gaBanner button{
+    padding:7px 18px;border-radius:999px;border:1px solid var(--line);
+    background:rgba(19,30,66,.85);color:var(--snow);font-size:11px;font-weight:700;
+    letter-spacing:.06em;text-transform:uppercase;
+  }
+  #gaBanner #gaAccept{
+    border:none;
+    background:linear-gradient(120deg,rgba(94,242,184,.92),rgba(143,216,255,.92));
+    color:#06251B;
+  }
+  #iabBanner b{color:var(--ice)}
+  #iabBanner button{
+    display:block;margin:8px auto 0;padding:7px 18px;border-radius:999px;border:none;
+    background:linear-gradient(120deg,rgba(94,242,184,.92),rgba(143,216,255,.92));
+    color:#06251B;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  }
+
+  /* ---------- aim reticle: shows a drag can start anywhere, not just at the penguin ---------- */
+  #aimReticle{
+    position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);
+    z-index:4;display:none;pointer-events:none;text-align:center;
+  }
+  #aimReticle.on{display:block}
+  #aimReticleRing{
+    position:relative;width:58px;height:58px;border-radius:50%;
+    border:2px dashed rgba(143,216,255,.6);margin:0 auto;
+    animation:reticlePulse 1.8s ease-in-out infinite;
+  }
+  #aimReticleRing::after{
+    content:"";position:absolute;top:50%;left:50%;width:8px;height:8px;border-radius:50%;
+    background:rgba(143,216,255,.85);transform:translate(-50%,-50%);
+  }
+  @keyframes reticlePulse{
+    0%,100%{transform:scale(1);opacity:.5}
+    50%{transform:scale(1.18);opacity:1}
+  }
+
+  /* ---------- weapon bar ---------- */
+  #weapons{
+    display:none;grid-template-columns:repeat(5, 60px);gap:8px;
+    max-width:332px;
+  }
+  #weapons.on{display:grid}
+  .wpn{
+    width:60px;padding:8px 0 6px;border-radius:14px;cursor:pointer;
+    background:var(--panel);border:1px solid var(--line);
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    transition:transform .12s, box-shadow .12s, border-color .12s;
+  }
+  .wpn:active{transform:scale(.94)}
+  .wpn .wi{font-size:21px;line-height:1}
+  .wpn .wn{font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  .wpn .wa{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ice)}
+  .wpn.sel{border-color:var(--ice);box-shadow:0 0 16px rgba(143,216,255,.35)}
+  .wpn.empty{opacity:.32;pointer-events:none}
+
+  /* landscape phones are short on vertical room but have plenty of width --
+     spread all 7 weapons into a single row instead of wrapping to two */
+  @media (orientation: landscape){
+    #bottomHud{ gap:6px; padding-bottom:8px; }
+    #weapons{ grid-template-columns:repeat(7, 54px); max-width:420px; gap:6px; }
+    .wpn{ width:54px; padding:6px 0 4px }
+  }
+  /* short landscape screens (phones on their side): compact title so all buttons fit */
+  @media (orientation: landscape) and (max-height: 500px){
+    #titleOv .title{ font-size:clamp(34px,9vh,52px) !important; }
+    #titleOv .tag{ margin-top:4px; font-size:13px; }
+    #titleOv #titleSteps{ display:none; }
+    #titleOv .btnRow{ margin-top:10px !important; }
+    #titleOv .btn{ padding-top:10px; padding-bottom:10px; }
+    #titleOv .mono{ margin-top:12px !important; }
+  }
+
+  #aimHint{
+    text-align:center;pointer-events:none;
+    font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ice);
+    display:none;opacity:0;transition:opacity .3s;animation:pulse 1.9s ease-in-out infinite;
+  }
+  #aimHint.on{display:block;opacity:1}
+  @keyframes pulse{0%,100%{opacity:.4}50%{opacity:.95}}
+
+  /* ---------- overlays ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:10;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:24px;text-align:center;
+    background:radial-gradient(ellipse at 50% 30%,rgba(13,21,48,.3),rgba(7,11,30,.86));
+    opacity:1;transition:opacity .25s;
+  }
+  .overlay.hidden{opacity:0;pointer-events:none}
+  .title{
+    font-weight:700;font-size:clamp(42px,11vw,84px);letter-spacing:.2em;margin-left:.2em;
+    background:linear-gradient(120deg,var(--snow) 20%,var(--ice) 55%,var(--violet) 95%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 24px rgba(143,216,255,.35));
+  }
+  .tag{margin-top:10px;color:var(--dim);font-size:15px;letter-spacing:.05em}
+  .steps{margin-top:26px;display:flex;flex-direction:column;gap:9px;align-items:flex-start}
+  .step{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--snow)}
+  .step .n{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ice);
+    width:24px;height:24px;border-radius:50%;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  /* ---------- turn glow: colored edge vignette so whose-turn is unmistakable
+     even at a glance, independent of any text (works regardless of orientation
+     or how cluttered the rest of the HUD gets) ---------- */
+  #turnGlow{
+    position:fixed;inset:0;z-index:2;pointer-events:none;
+    opacity:0;transition:opacity .35s;
+  }
+  #turnGlow.on{opacity:1}
+
+  .hint{margin-top:38px;font-size:14px;color:var(--ice);letter-spacing:.16em;
+    text-transform:uppercase;animation:pulse 1.9s ease-in-out infinite}
+  .inCard{
+    margin-top:26px;padding:16px 28px;border-radius:16px;background:var(--panel);
+    border:1px solid rgba(157,123,255,.4);
+    box-shadow:0 0 30px rgba(157,123,255,.16);
+  }
+  .inCard .t1{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--violet)}
+  .inCard .t2{font-size:22px;font-weight:700;margin-top:4px}
+  .bigTxt{font-weight:700;font-size:clamp(30px,8vw,52px);letter-spacing:.1em}
+  #dmgLine{margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:16px;color:var(--ice)}
+  .btnRow{margin-top:30px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .btn.locked{opacity:.45;filter:saturate(.4)}
+  .btn .star{color:#FFD86B;margin-left:6px}
+  .btn .lock{margin-left:6px;font-size:.9em}
+  body.beginner #walkRow, body.beginner #unitSwitch{display:none !important}
+  body.beginner .wpn:not([data-w="s"]){opacity:.38;filter:grayscale(.7);position:relative}
+  body.beginner .wpn:not([data-w="s"]) .wa{visibility:hidden}
+  body.beginner .wpn:not([data-w="s"])::after{content:"🔒";position:absolute;top:2px;right:4px;font-size:11px}
+  #lockTip{display:none;font-size:12px;color:var(--ice);letter-spacing:.04em;text-align:center;margin-top:2px}
+  body.beginner #lockTip{display:block}
+  .btn{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;
+    letter-spacing:.12em;text-transform:uppercase;
+    padding:16px 28px;border-radius:14px;border:1px solid var(--line);
+    background:rgba(19,30,66,.85);color:var(--snow);cursor:pointer;
+    transition:transform .12s;
+  }
+  .btn:active{transform:scale(.96)}
+  .btn.primary{
+    background:linear-gradient(120deg,rgba(94,242,184,.92),rgba(143,216,255,.92));
+    color:#06251B;border:none;box-shadow:0 0 24px rgba(94,242,184,.35);
+  }
+  .sub{margin-top:18px;font-size:12px;color:var(--dim);letter-spacing:.06em;max-width:300px;line-height:1.5}
+  #toast{
+    position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);
+    left:50%;transform:translateX(-50%) translateY(14px);
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:12px 20px;font-size:14px;color:var(--snow);
+    opacity:0;transition:all .3s;z-index:30;pointer-events:none;white-space:nowrap;
+  }
+  #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .houseAd{
+    position:relative;margin-top:26px;width:100%;max-width:340px;
+    display:flex;align-items:center;gap:12px;
+    padding:13px 16px;border-radius:14px;
+    background:rgba(19,30,66,.55);border:1px solid var(--line);
+    text-decoration:none;color:inherit;
+    transition:border-color .15s, transform .12s;
+  }
+  .houseAd:active{transform:scale(.98);border-color:rgba(143,216,255,.45)}
+  .houseAd .adIcon{
+    font-size:22px;flex-shrink:0;width:40px;height:40px;border-radius:11px;
+    background:rgba(94,242,184,.12);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .houseAd .adBody{display:flex;flex-direction:column;gap:2px;text-align:left;flex:1;min-width:0}
+  .houseAd .adTitle{font-weight:700;font-size:13px;color:var(--snow);letter-spacing:.02em}
+  .houseAd .adDesc{font-size:10.5px;color:var(--dim);line-height:1.3}
+  .houseAd .adBadge{
+    position:absolute;top:8px;right:11px;
+    font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);opacity:.6;
+  }
+  @media (prefers-reduced-motion: reduce){ .hint,#aimHint,.title{animation:none} }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="turnGlow"></div>
+
+<div id="hud" style="display:none">
+  <div class="hpWrap" id="hpL"><div class="hpName">Green team</div>
+    <div class="miniBars">
+      <div class="miniBar"><div class="miniFill" id="hpL0" style="width:100%"></div></div>
+      <div class="miniBar"><div class="miniFill" id="hpL1" style="width:100%"></div></div>
+    </div>
+  </div>
+  <div id="wind"><div id="windLbl">Wind</div><div id="windVal">→ 0</div></div>
+  <div class="hpWrap" id="hpR"><div class="hpName">Violet team</div>
+    <div class="miniBars">
+      <div class="miniBar"><div class="miniFill" id="hpR0" style="width:100%"></div></div>
+      <div class="miniBar"><div class="miniFill" id="hpR1" style="width:100%"></div></div>
+    </div>
+  </div>
+</div>
+<div id="banner"></div>
+<div id="bottomHud">
+  <div id="aimHint">Drag anywhere to aim · Release to fire</div>
+  <div id="cancelHint">︾ swipe to the bottom edge to cancel</div>
+  <div id="unitSwitch">🐧 <span id="unitSwitchTxt">Front · 60 HP</span> · tap to switch</div>
+  <div id="walkRow">
+    <button id="walkLeft" class="walkBtn">◀</button>
+    <div id="walkGauge"><div id="walkGaugeFill"></div></div>
+    <button id="walkRight" class="walkBtn">▶</button>
+  </div>
+  <div id="walkWarn"></div>
+  <div id="lockTip">🔒 Finish this match to unlock 6 special weapons, walking and switching penguins</div>
+  <div id="weapons">
+    <div class="wpn sel" data-w="s"><div class="wi">❄️</div><div class="wn">Snowball</div><div class="wa">∞</div></div>
+    <div class="wpn" data-w="i"><div class="wi">🧊</div><div class="wn">Ice bomb</div><div class="wa">2</div></div>
+    <div class="wpn" data-w="c"><div class="wi">🎆</div><div class="wn">Cluster</div><div class="wa">2</div></div>
+    <div class="wpn" data-w="d"><div class="wi">🦷</div><div class="wn">Icicle</div><div class="wa">2</div></div>
+    <div class="wpn" data-w="g"><div class="wi">💣</div><div class="wn">Grenade</div><div class="wa">2</div></div>
+    <div class="wpn" data-w="v"><div class="wi">🏔️</div><div class="wn">Avalanche</div><div class="wa">2</div></div>
+    <div class="wpn" data-w="m"><div class="wi">🚀</div><div class="wn">Missile</div><div class="wa">1</div></div>
+  </div>
+</div>
+
+<!-- TITLE (fresh game) -->
+<div class="overlay" id="titleOv">
+  <div class="title">SNOWFEUD</div>
+  <div class="tag">Penguin artillery · played over links</div>
+  <div class="steps" id="titleSteps">
+    <div class="step"><span class="n">1</span>Fire a shot at their team</div>
+    <div class="step"><span class="n">2</span>Send the link to a friend</div>
+    <div class="step"><span class="n">3</span>They open it, watch it land, fire back</div>
+  </div>
+  <div class="mono" style="margin-top:22px;font-size:12px;color:var(--dim);letter-spacing:.14em">PLAY THE BOT</div>
+  <div id="unlockLine" style="margin-top:6px;font-size:13px;color:var(--ice)"></div>
+  <div class="btnRow" id="botPick" style="margin-top:10px">
+    <button class="btn primary" data-bot="r">The Rookie</button>
+    <button class="btn" data-bot="p">The Pro</button>
+    <button class="btn" data-bot="l">The Legend</button>
+  </div>
+  <div class="btnRow" style="margin-top:12px">
+    <button class="btn" id="btnFriend">Challenge a friend</button>
+  </div>
+  <div id="rivTitle" class="mono" style="margin-top:14px;font-size:12px;color:var(--dim);letter-spacing:.06em"></div>
+</div>
+
+<!-- LINK BOX (fallback when sharing/copying is blocked) -->
+<div class="overlay hidden" id="linkOv">
+  <div class="bigTxt" style="font-size:clamp(22px,6vw,34px)">SEND THIS LINK</div>
+  <div class="sub" style="margin-top:10px">Copy it and send it to your rival in any chat.</div>
+  <input id="linkBox" readonly style="user-select:text;-webkit-user-select:text;margin-top:16px;width:min(92vw,520px);padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#EFF6FF;font:500 13px 'JetBrains Mono',monospace">
+  <div class="btnRow">
+    <button class="btn primary" id="linkCopy">Copy</button>
+    <button class="btn" id="linkClose">Done</button>
+  </div>
+</div>
+
+<!-- INCOMING (opened a link mid-match) -->
+<div class="overlay hidden" id="incomingOv">
+  <div class="title" style="font-size:clamp(30px,8vw,54px)">SNOWFEUD</div>
+  <div class="inCard">
+    <div class="t1">Incoming</div>
+    <div class="t2" id="incomingTxt">A snowball is in the air</div>
+  </div>
+  <div class="hint">Tap to watch it land</div>
+</div>
+
+<!-- HANDOFF (after your shot) -->
+<div class="overlay hidden" id="handoffOv">
+  <div class="bigTxt" id="handoffTitle">DIRECT HIT</div>
+  <div id="dmgLine"></div>
+  <div class="btnRow">
+    <button class="btn primary" id="btnSend">Send your turn</button>
+    <button class="btn" id="btnTestSelf">Play their turn</button>
+  </div>
+  <div class="sub">The link is the game. Your opponent opens it, watches your shot land, and fires back.<br>Testing solo? "Play their turn" opens the next move right here, no link-copying needed.</div>
+  <a class="houseAd" id="adHandoff" href="https://listmory.com" target="_blank" rel="noopener">
+    <span class="adBadge">Ad</span>
+    <span class="adIcon">🛒</span>
+    <span class="adBody">
+      <span class="adTitle">Listmory</span>
+      <span class="adDesc">The shared shopping list that sorts itself — AI does the categorizing</span>
+    </span>
+  </a>
+</div>
+
+<!-- GAME OVER -->
+<div class="overlay hidden" id="overOv">
+  <div class="bigTxt" id="overTitle">GREEN TEAM WINS</div>
+  <div id="overSub" class="tag"></div>
+  <div id="rivLine" class="mono" style="margin-top:8px;font-size:13px;color:var(--ice)"></div>
+  <div id="careerLine" class="mono" style="margin-top:4px;font-size:11px;color:var(--dim);letter-spacing:.04em"></div>
+  <div class="btnRow">
+    <button class="btn primary" id="btnFinal" style="display:none">Send the final blow</button>
+    <button class="btn primary" id="btnNextBot" style="display:none">Next rival</button>
+    <button class="btn" id="btnRematch">Rematch</button>
+  </div>
+  <a class="houseAd" id="adOver" href="https://listmory.com" target="_blank" rel="noopener">
+    <span class="adBadge">Ad</span>
+    <span class="adIcon">🛒</span>
+    <span class="adBody">
+      <span class="adTitle">Listmory</span>
+      <span class="adDesc">The shared shopping list that sorts itself — AI does the categorizing</span>
+    </span>
+  </a>
+</div>
+
+<div id="toast"></div>
+<div id="cancelZone">✕ Release here to cancel</div>
+<div id="aimReticle"><div id="aimReticleRing"></div></div>
+<div id="iabBanner">
+  Playing inside Messenger/Instagram? Aiming works much better in your regular browser.
+  Tap <b>⋯</b> or <b>⋮</b> in the corner and choose <b>Open in Browser</b>.
+  <button id="iabDismiss">Got it</button>
+</div>
+<div id="gaBanner">
+  We'd like to use analytics to see how SNOWFEUD gets played — no personal data, no ads, just aggregate stats.
+  <div class="gaBtns">
+    <button id="gaAccept">OK</button>
+    <button id="gaDecline">No thanks</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =========================================================
+   SNOWFEUD — deterministic turn-based penguin artillery
+   The entire match state lives in the URL. No backend.
+   2 penguins per team, no movement (turret-style aiming),
+   knockback + fall damage on explosions.
+   ========================================================= */
+
+/* ---------- pure simulation constants ---------- */
+const W = 900, H = 500;          // world units
+const DT = 1/120;                // fixed sim timestep
+const G = 260;                   // gravity, units/s^2
+const N = 300;                   // terrain samples
+const MAX_SHOTS = 60;
+const VERSION = "4";
+const UNITS_PER_SIDE = 2;
+const UNIT_HP_MAX = 60;
+const UNIT_R = 15;               // world-unit collision radius
+const FALL_SAFE = 60;            // world units of fall before damage starts
+const FALL_FACTOR = 0.5;         // damage per world unit of fall beyond safe
+const KNOCK_BASE = 190;          // base knockback speed
+const HOME_X = [112, 788];       // team home-hill anchors (cosmetic flag only)
+
+const WEAPONS = {
+  s: {name:"Snowball", dmg:24, splash:54, crater:26, depth:1.0, windF:1.0, pr:5.5, ammo:Infinity},
+  i: {name:"Ice bomb", dmg:40, splash:68, crater:40, depth:1.2, windF:0.5, pr:7.5, ammo:2},
+  c: {name:"Cluster",  dmg:10, splash:40, crater:15, depth:1.0, windF:1.0, pr:5.5, ammo:2, cluster:3},
+  b: {name:"Bomblet",  dmg:14, splash:42, crater:18, depth:1.0, windF:1.0, pr:4},   /* internal */
+  d: {name:"Icicle",   dmg:30, splash:38, crater:18, depth:4.2, windF:1.3, pr:4.5, ammo:2},
+  g: {name:"Grenade",  dmg:34, splash:60, crater:30, depth:1.1, windF:1.0, pr:5, ammo:2, grenade:true},
+  v: {name:"Avalanche", dmg:16, splash:0, crater:0, depth:0, windF:1.0, pr:6, ammo:2, avalanche:true},
+  m: {name:"Missile",  dmg:26, splash:44, crater:20, depth:1.2, windF:0.6, pr:5, ammo:1, homing:true},
+};
+const WEAPON_KEYS = ["s","i","c","d","g","v","m"];
+const GRENADE_FUSE = 2.8; // seconds from launch to detonation, regardless of bounces
+const AVA_STEP = 6;       // world units per avalanche slide simulation step
+const AVA_SPEED = 700;    // cosmetic sweep speed for the traveling visual, world units/sec
+const HOMING_ARM_T = 0.4;     // seconds of straight flight before guidance kicks in
+const HOMING_RANGE = 240;     // world units -- only locks on within this distance
+const HOMING_TURN_RATE = 1.7; // radians/sec max turn -- a nudge, not a snap
+const WALK_BUDGET = 70;       // max world units a unit can reposition per turn, net of start
+const WALK_STEP = 2;          // world units per walk simulation step
+const WALK_SPEED = 85;        // world units/sec, for animating a replayed walk
+const WALK_TO_THROW_PAUSE = 0.3; // seconds of settle-beat after moving, before the throw motion begins
+const MAX_WALK_SLOPE = 1.15;  // steepness a unit can still climb (~49 degrees)
+const FALL_TRIGGER_SLOPE = 1.6; // steepness downhill that drops you into a fall (~58 degrees)
+
+/* ---------- seeded pure hashing ---------- */
+/* ---------- portal mode ----------
+   The game lives on Skerry Arcade and always runs in portal mode: no GA,
+   no consent banner, no house ads, no service worker; CrazyGames SDK handles
+   gameplay events, ads, invite links and save data. */
+const PORTAL = true;   // the game lives on Skerry Arcade, which handles analytics and consent
+/* ---------- CrazyGames SDK shim (portal build) ----------
+   Works on CrazyGames and degrades to no-ops anywhere else.
+   CG.init() must be awaited before boot. */
+const CG = (()=>{
+  let sdk = null, inGame = false, adBusy = false;
+  const api = {
+    ready:false,
+    async init(){
+      try{
+        if (window.CrazyGames && window.CrazyGames.SDK){
+          await window.CrazyGames.SDK.init();
+          sdk = window.CrazyGames.SDK;
+          api.ready = sdk.environment !== "disabled";
+        }
+      }catch(e){ sdk = null; api.ready = false; }
+      return api.ready;
+    },
+    loadingStart(){ try{ sdk && sdk.game.loadingStart(); }catch(e){} },
+    loadingStop(){ try{ sdk && sdk.game.loadingStop(); }catch(e){} },
+    start(){ if (inGame) return; inGame = true; try{ sdk && sdk.game.gameplayStart(); }catch(e){} },
+    stop(){ if (!inGame) return; inGame = false; try{ sdk && sdk.game.gameplayStop(); }catch(e){} },
+    happy(){ try{ sdk && sdk.game.happytime(); }catch(e){} },
+    /* Interstitial at a natural break. onPause/onResume mute & freeze the game. */
+    midgame(onPause, onResume){
+      if (!sdk || adBusy) return;
+      adBusy = true;
+      const done = ()=>{ adBusy = false; try{ onResume && onResume(); }catch(e){} };
+      try{
+        sdk.ad.requestAd("midgame", {
+          adStarted(){ try{ onPause && onPause(); }catch(e){} },
+          adFinished: done,
+          adError: done,
+        });
+      }catch(e){ done(); }
+    },
+    inviteLink(params){ try{ return sdk ? sdk.game.inviteLink(params) : null; }catch(e){ return null; } },
+    inviteParam(name){
+      try{ if (sdk){ const v = sdk.game.getInviteParam(name); if (v) return v; } }catch(e){}
+      try{ return new URLSearchParams(location.search).get(name); }catch(e){ return null; }
+    },
+    getItem(k){ try{ return sdk ? sdk.data.getItem(k) : localStorage.getItem(k); }catch(e){ return null; } },
+    setItem(k, v){ try{ sdk ? sdk.data.setItem(k, v) : localStorage.setItem(k, v); }catch(e){} },
+  };
+  return api;
+})();
+function loadCGSDK(){
+  return new Promise(res => {
+    const s = document.createElement("script");
+    s.src = "https://sdk.crazygames.com/crazygames-sdk-v3.js";
+    s.onload = res; s.onerror = res;
+    document.head.appendChild(s);
+    setTimeout(res, 5000);
+  });
+}
+
+function hash32(a){
+  a = (a ^ 61) ^ (a >>> 16); a = (a + (a << 3)) | 0;
+  a = a ^ (a >>> 4); a = Math.imul(a, 0x27d4eb2d);
+  a = a ^ (a >>> 15); return a >>> 0;
+}
+function h01(seed, i, salt){
+  return hash32(seed ^ Math.imul(i + 0x9e3779b9, 0x85ebca6b) ^ Math.imul(salt, 0xc2b2ae35)) / 4294967296;
+}
+function windFor(seed, shotIdx){
+  return Math.round((h01(seed, shotIdx, 41) - 0.5) * 2 * 42); // -42..42
+}
+
+/* ---------- terrain ---------- */
+function genGround(seed){
+  const ground = new Float64Array(N);
+  const p1 = h01(seed,1,3)*6.28, p2 = h01(seed,2,3)*6.28, p3 = h01(seed,3,3)*6.28;
+  for (let i = 0; i < N; i++){
+    const x = i/(N-1) * W;
+    let y = H*0.66
+      + Math.sin(x*0.008 + p1) * 26
+      + Math.sin(x*0.021 + p2) * 12
+      + Math.sin(x*0.004 + p3) * 30;
+    for (const hx of HOME_X){
+      const d = (x - hx)/95;
+      y -= 78 * Math.exp(-d*d);
+    }
+    ground[i] = Math.min(H - 26, Math.max(120, y));
+  }
+  return ground;
+}
+/* the mountain is a standalone obstacle, NOT part of the terrain heightmap.
+   Its height profile is built directly from sparse, irregularly-spaced spike
+   points linearly interpolated between (never smoothed), so it's genuinely
+   sharp/angular by construction — and since this exact array drives both the
+   collision surface AND the drawing, there is no possible gap between what
+   you see and what you hit. */
+function buildMountain(seed){
+  const peakH = 155 + h01(seed,5,3)*55;  // 155-210: tall, relatively pointed
+  const peakW = 105 + h01(seed,6,3)*30;  // 105-135: narrow footprint -> sharp, not a broad ridge
+  const spikes = [];
+  const left = W/2 - peakW*2.3, right = W/2 + peakW*2.3;
+  let x = left, idx = 0;
+  while (x < right){
+    const jitter = (h01(seed, idx, 21) - 0.5) * 14;
+    const dm = (x - W/2) / peakW;
+    const envelope = Math.exp(-dm*dm);
+    const spikeH = envelope > 0.015 ? envelope * peakH * (0.55 + h01(seed, idx, 23)*0.55) : 0;
+    spikes.push({x: x + jitter, h: Math.max(0, spikeH)});
+    x += 15 + h01(seed, idx, 25) * 16;
+    idx++;
+  }
+  spikes.unshift({x: left - 12, h: 0});
+  spikes.push({x: right + 12, h: 0});
+  const mtn = new Float64Array(N);
+  for (let i = 0; i < N; i++){
+    mtn[i] = jaggedExtraAt(i/(N-1)*W, spikes);
+  }
+  return {mtn, peakH, peakW};
+}
+function jaggedExtraAt(x, spikes){
+  if (!spikes || spikes.length < 2) return 0;
+  if (x <= spikes[0].x) return spikes[0].h;
+  if (x >= spikes[spikes.length-1].x) return spikes[spikes.length-1].h;
+  for (let k = 0; k < spikes.length - 1; k++){
+    if (x >= spikes[k].x && x <= spikes[k+1].x){
+      const f = (x - spikes[k].x) / (spikes[k+1].x - spikes[k].x);
+      return spikes[k].h * (1-f) + spikes[k+1].h * f;
+    }
+  }
+  return 0;
+}
+function groundAt(ground, x){
+  const f = Math.max(0, Math.min(N - 1.001, x/(W)*(N-1)));
+  const i = Math.floor(f), t = f - i;
+  return ground[i]*(1-t) + ground[i+1]*t;
+}
+function mtnAt(mtn, x){
+  const f = Math.max(0, Math.min(N - 1.001, x/(W)*(N-1)));
+  const i = Math.floor(f), t = f - i;
+  return mtn[i]*(1-t) + mtn[i+1]*t;
+}
+/* the surface everything actually collides with: ground, raised by whatever
+   mountain currently still stands on top of it at that x */
+function effectiveGroundAt(state, x){
+  return groundAt(state.ground, x) - mtnAt(state.mtn, x);
+}
+
+/* ---------- match state: 2 penguins per side, no movement ---------- */
+function newDuel(seed){
+  const ground = genGround(seed);
+  const mm = buildMountain(seed);
+  const units = [[], []];
+  const offsets = [[34,-34],[-34,34]]; // index0 = front (exposed), index1 = back (sheltered)
+  const state = {
+    seed, ground, mtn: mm.mtn, peakH: mm.peakH, peakW: mm.peakW,
+    units, over:false, winner:-1,
+  };
+  for (let side = 0; side < 2; side++){
+    for (let i = 0; i < UNITS_PER_SIDE; i++){
+      const ux = Math.max(40, Math.min(W-40, HOME_X[side] + offsets[side][i]));
+      const uy = effectiveGroundAt(state, ux) - UNIT_R;
+      units[side].push({x: ux, y: uy, hp: UNIT_HP_MAX, alive: true});
+    }
+  }
+  return state;
+}
+function unitAlive(u){ return !!u && u.alive && u.hp > 0; }
+function distToUnit(u, x, y){ const dx = u.x-x, dy = u.y-y; return Math.sqrt(dx*dx+dy*dy); }
+
+
+/* carve a crater: eats into the standalone mountain first (wherever it still
+   stands at this exact x), then spills into the ground/snow underneath only
+   once the mountain there is fully gone */
+function carve(state, ex, ey, r, depth){
+  const ground = state.ground, mtn = state.mtn;
+  const i0 = Math.max(0, Math.floor((ex - r)/W*(N-1)));
+  const i1 = Math.min(N-1, Math.ceil((ex + r)/W*(N-1)));
+  for (let i = i0; i <= i1; i++){
+    const x = i/(N-1)*W;
+    const dx = x - ex;
+    if (Math.abs(dx) >= r) continue;
+    const h = Math.sqrt(r*r - dx*dx);
+    const cyTop = ey - h, cyBot = ey + h*depth;
+    const curActual = ground[i] - mtn[i];
+    if (cyBot > curActual && cyTop < curActual + r*2){
+      let removeAmount = Math.min(H - 14, cyBot) - curActual;
+      if (removeAmount > 0){
+        const eatenFromMtn = Math.min(mtn[i], removeAmount);
+        mtn[i] -= eatenFromMtn;
+        removeAmount -= eatenFromMtn;
+        if (removeAmount > 0){
+          ground[i] = Math.min(H - 14, ground[i] + removeAmount);
+        }
+      }
+    }
+  }
+}
+
+/* knockback + fall physics for a single unit. Mutates u. Deterministic. */
+function resolveKnockback(state, u, ex, ey, power){
+  const dx0 = u.x - ex, dy0 = u.y - ey;
+  const dist0 = Math.max(6, Math.sqrt(dx0*dx0 + dy0*dy0));
+  const nx = dx0/dist0, ny = dy0/dist0;
+  let vx = nx*power*0.85;
+  let vy = ny*power*0.5 - power*0.55; // upward launch bias
+  let x = u.x, y = u.y, apexY = y;
+  const path = [{x,y}];
+  let offMap = false;
+  for (let step = 0; step < 600; step++){
+    vy += G*DT;
+    x += vx*DT; y += vy*DT;
+    if (y < apexY) apexY = y;
+    if (x < -30 || x > W+30){ offMap = true; path.push({x,y}); break; }
+    const groundY = effectiveGroundAt(state, x) - UNIT_R;
+    if (y >= groundY){ y = groundY; path.push({x,y}); break; }
+    path.push({x,y});
+  }
+  let fallDmg = 0;
+  if (offMap){
+    u.hp = 0; u.alive = false; u.x = x; u.y = y;
+  } else {
+    const fallDist = Math.max(0, y - apexY);
+    fallDmg = Math.max(0, Math.round((fallDist - FALL_SAFE) * FALL_FACTOR));
+    u.x = x; u.y = y;
+    if (fallDmg > 0) u.hp = Math.max(0, u.hp - fallDmg);
+    if (u.hp <= 0) u.alive = false;
+  }
+  return {path, fallDmg, died: !u.alive};
+}
+
+/* falling from having walked off a steep edge — same fall-damage math as
+   knockback, just starting from a bit of horizontal walking momentum instead
+   of an explosion launch */
+function simulateWalkFall(state, u, vx0){
+  let x = u.x, y = u.y, apexY = y;
+  let vx = vx0, vy = 0;
+  const path = [{x, y}];
+  let offMap = false;
+  for (let step = 0; step < 600; step++){
+    vy += G*DT;
+    x += vx*DT; y += vy*DT;
+    if (y < apexY) apexY = y;
+    if (x < -30 || x > W+30){ offMap = true; path.push({x,y}); break; }
+    const groundY = effectiveGroundAt(state, x) - UNIT_R;
+    if (y >= groundY){ y = groundY; path.push({x,y}); break; }
+    path.push({x,y});
+  }
+  let fallDmg = 0;
+  if (offMap){
+    u.hp = 0; u.alive = false; u.x = x; u.y = y;
+  } else {
+    const fallDist = Math.max(0, y - apexY);
+    fallDmg = Math.max(0, Math.round((fallDist - FALL_SAFE) * FALL_FACTOR));
+    u.x = x; u.y = y;
+    if (fallDmg > 0) u.hp = Math.max(0, u.hp - fallDmg);
+    if (u.hp <= 0) u.alive = false;
+  }
+  return {path, fallDmg, died: !u.alive};
+}
+
+/* walk a unit along the terrain: follows moderate slopes normally, blocks on
+   climbs too steep to manage, and drops into a real fall if the ground ahead
+   plunges away faster than a step can follow. Mutates the unit. Deterministic. */
+function simulateWalk(state, side, unitIdx, dir, budget){
+  const u = state.units[side][unitIdx];
+  let x = u.x;
+  let curGroundY = effectiveGroundAt(state, x);
+  const walkPath = [{x, y: curGroundY - UNIT_R}];
+  let remaining = Math.max(0, budget);
+  let fell = false;
+  while (remaining > 0){
+    const nextX = x + dir*WALK_STEP;
+    if (nextX < 25 || nextX > W - 25) break;
+    const nextGroundY = effectiveGroundAt(state, nextX);
+    const slope = (nextGroundY - curGroundY) / WALK_STEP;
+    if (slope < -MAX_WALK_SLOPE) break;       // too steep to climb further
+    if (slope > FALL_TRIGGER_SLOPE){ fell = true; break; } // cliff ahead
+    x = nextX; curGroundY = nextGroundY;
+    walkPath.push({x, y: curGroundY - UNIT_R});
+    remaining -= WALK_STEP;
+  }
+  u.x = x; u.y = curGroundY - UNIT_R;
+  let fallResult = null;
+  if (fell) fallResult = simulateWalkFall(state, u, dir*60);
+  return {walkPath, fallResult};
+}
+
+/* explosion: crater + blast damage + knockback for every unit in range (both sides, self-damage possible) */
+function applyExplosion(state, ex, ey, wk){
+  const w = WEAPONS[wk];
+  carve(state, ex, ey, w.crater, w.depth);
+  const hits = [];
+  const knockEvents = [];
+  const knockR = w.splash * 1.55;
+  for (let s = 0; s < 2; s++){
+    for (let i = 0; i < state.units[s].length; i++){
+      const u = state.units[s][i];
+      if (!unitAlive(u)) continue;
+      const d = distToUnit(u, ex, ey);
+      const preX = u.x, preY = u.y;
+      const dmg = Math.round(w.dmg * Math.max(0, 1 - d / w.splash));
+      if (dmg > 0){
+        u.hp = Math.max(0, u.hp - dmg);
+        hits.push({side:s, idx:i, dmg, x:preX, y:preY});
+      }
+      if (d < knockR){
+        const power = KNOCK_BASE * Math.max(0.2, 1 - d/knockR) * (w.windF > 1 ? 0.85 : 1);
+        const res = resolveKnockback(state, u, ex, ey, power);
+        knockEvents.push({side:s, idx:i, path:res.path, fromX:preX, fromY:preY, fallDmg:res.fallDmg, died:res.died});
+      }
+    }
+  }
+  if (!state.over){
+    const dead0 = state.units[0].every(u => !unitAlive(u));
+    const dead1 = state.units[1].every(u => !unitAlive(u));
+    if (dead0 && dead1){ state.over = true; state.winner = 2; }
+    else if (dead0){ state.over = true; state.winner = 1; }
+    else if (dead1){ state.over = true; state.winner = 0; }
+  }
+  return {hits, knockEvents};
+}
+
+/* raises terrain (packs snow) along a traveled path, tapering at both ends */
+function depositAlongPath(state, path, amount){
+  if (path.length < 2) return;
+  let minX = path[0].x, maxX = path[0].x;
+  for (const p of path){ if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x; }
+  const i0 = Math.max(0, Math.floor(minX/W*(N-1)));
+  const i1 = Math.min(N-1, Math.ceil(maxX/W*(N-1)));
+  for (let i = i0; i <= i1; i++){
+    const x = i/(N-1)*W;
+    const taper = Math.max(0, Math.min(1, Math.min(x - minX, maxX - x) / 40));
+    state.ground[i] = Math.max(120, state.ground[i] - amount * taper);
+  }
+}
+
+/* avalanche: travels downhill from the impact point along the actual terrain slope,
+   losing momentum on flats/uphill and gaining it on steep descents, sweeping up
+   any unit it passes near. Mirrors applyExplosion's {hits, knockEvents} shape so
+   playback can reuse the same floater/knockback-flight handling. */
+function runAvalanche(state, ex, ey, wk){
+  const w = WEAPONS[wk];
+  const probe = 6;
+  const leftY = effectiveGroundAt(state, ex - probe);
+  const rightY = effectiveGroundAt(state, ex + probe);
+  const dir = rightY >= leftY ? 1 : -1; // toward the lower (larger-y, downhill) side
+  let x = ex, y = effectiveGroundAt(state, ex);
+  let momentum = 230;
+  let travelled = 0;
+  const hitSet = {};
+  const path = [{x, y}];
+  const hits = [];
+  const knockEvents = [];
+  while (momentum > 0 && travelled < 820){
+    const prevY = y;
+    x += dir * AVA_STEP;
+    if (x < 12 || x > W - 12) break;
+    y = effectiveGroundAt(state, x);
+    momentum += (y - prevY) * 0.85 - AVA_STEP * 0.5;
+    momentum = Math.min(momentum, 260); // cap runaway speed on long steep slopes
+    travelled += AVA_STEP;
+    path.push({x, y});
+    for (let s = 0; s < 2; s++){
+      for (let i = 0; i < state.units[s].length; i++){
+        const key = s + "_" + i;
+        if (hitSet[key]) continue;
+        const u = state.units[s][i];
+        if (!unitAlive(u)) continue;
+        if (Math.abs(u.x - x) < 28 && u.y > y - 44 && u.y < y + 20){
+          hitSet[key] = true;
+          const preX = u.x, preY = u.y;
+          const dmg = Math.round(w.dmg * Math.min(1, Math.max(0.35, momentum / 230)));
+          if (dmg > 0){
+            u.hp = Math.max(0, u.hp - dmg);
+            hits.push({side:s, idx:i, dmg, x:preX, y:preY});
+          }
+          const power = 85 + momentum * 0.18; // softer than a direct hit — a sweep, not a launch
+          const res = resolveKnockback(state, u, x - dir*70, y - 25, power);
+          knockEvents.push({side:s, idx:i, path:res.path, fromX:preX, fromY:preY, fallDmg:res.fallDmg, died:res.died});
+        }
+      }
+    }
+  }
+  depositAlongPath(state, path, 11);
+  if (!state.over){
+    const dead0 = state.units[0].every(u => !unitAlive(u));
+    const dead1 = state.units[1].every(u => !unitAlive(u));
+    if (dead0 && dead1){ state.over = true; state.winner = 2; }
+    else if (dead0){ state.over = true; state.winner = 1; }
+    else if (dead1){ state.over = true; state.winner = 0; }
+  }
+  return {path, hits, knockEvents, dir};
+}
+
+/* simulate one projectile (recursive for cluster bomblets). Mutates state. */
+function runProj(state, rec, x, y, vx, vy, wk, shotIdx, startT, shooterSide, shooterUnitIdx, gen){
+  const wind = windFor(state.seed, shotIdx) * WEAPONS[wk].windF;
+  const pts = [{x, y}];
+  let t = startT;
+  for (let step = 0; step < 120/DT; step++){
+    vx += wind * 0.10 * DT * 10;
+    vy += G * DT;
+    if (WEAPONS[wk].homing && (t - startT) > HOMING_ARM_T){
+      let target = null, bestDist = HOMING_RANGE;
+      for (let s = 0; s < 2; s++){
+        if (s === shooterSide) continue; // only tracks enemies
+        for (let i = 0; i < state.units[s].length; i++){
+          const u = state.units[s][i];
+          if (!unitAlive(u)) continue;
+          const dd = distToUnit(u, x, y);
+          if (dd < bestDist){ bestDist = dd; target = u; }
+        }
+      }
+      if (target){
+        const desiredAngle = Math.atan2(target.y - y, target.x - x);
+        const curAngle = Math.atan2(vy, vx);
+        let diff = desiredAngle - curAngle;
+        while (diff > Math.PI) diff -= 2*Math.PI;
+        while (diff < -Math.PI) diff += 2*Math.PI;
+        const maxTurn = HOMING_TURN_RATE * DT;
+        diff = Math.max(-maxTurn, Math.min(maxTurn, diff));
+        const speed = Math.sqrt(vx*vx + vy*vy);
+        const newAngle = curAngle + diff;
+        vx = Math.cos(newAngle) * speed;
+        vy = Math.sin(newAngle) * speed;
+      }
+    }
+    x += vx * DT; y += vy * DT; t += DT;
+    pts.push({x, y});
+    if (x < -80 || x > W + 80 || y > H + 120){
+      rec.projs.push({startT, wk, pts});
+      rec.events.push({t, x: Math.max(-40, Math.min(W+40, x)), y, wk, fizzle: true});
+      return;
+    }
+    let hit = false;
+    outer: for (let s = 0; s < 2; s++){
+      for (let i = 0; i < state.units[s].length; i++){
+        if (s === shooterSide && i === shooterUnitIdx) continue; // can't hit yourself on the way out
+        const u = state.units[s][i];
+        if (!unitAlive(u)) continue;
+        if (distToUnit(u, x, y) < UNIT_R + (WEAPONS[wk].pr || 5)){ hit = true; break outer; }
+      }
+    }
+    if (!hit && y >= effectiveGroundAt(state, x)){ y = effectiveGroundAt(state, x); hit = true; }
+    if (hit){
+      rec.projs.push({startT, wk, pts});
+      if (WEAPONS[wk].avalanche){
+        runAvalanche(state, x, y, wk);
+        rec.events.push({t, x, y, wk});
+      } else if (WEAPONS[wk].cluster && gen === 0){
+        applyExplosion(state, x, y, wk);
+        rec.events.push({t, x, y, wk});
+        for (let k = 0; k < WEAPONS[wk].cluster; k++){
+          const r1 = h01(state.seed, shotIdx*7 + k, 53);
+          const r2 = h01(state.seed, shotIdx*7 + k, 59);
+          runProj(state, rec,
+            x, y - 6,
+            vx*0.25 + (r1 - 0.5) * 230,
+            -(115 + r2 * 95),
+            "b", shotIdx, t + 0.05, shooterSide, shooterUnitIdx, 1);
+        }
+      } else {
+        applyExplosion(state, x, y, wk);
+        rec.events.push({t, x, y, wk});
+      }
+      return;
+    }
+  }
+}
+/* grenade: bounces off terrain, passes through units, detonates on a fixed fuse wherever it ends up */
+function runGrenade(state, rec, x, y, vx, vy, wk, shotIdx, startT){
+  const wind = windFor(state.seed, shotIdx) * WEAPONS[wk].windF;
+  const pts = [{x, y}];
+  let t = startT;
+  const fuseEnd = startT + GRENADE_FUSE;
+  for (let step = 0; step < 20000; step++){
+    vx += wind * 0.10 * DT * 10;
+    vy += G * DT;
+    x += vx * DT; y += vy * DT; t += DT;
+    if (x < -80 || x > W + 80){
+      pts.push({x, y});
+      rec.projs.push({startT, wk, pts});
+      rec.events.push({t, x: Math.max(-40, Math.min(W+40, x)), y, wk, fizzle: true});
+      return;
+    }
+    const gy = effectiveGroundAt(state, x);
+    if (y >= gy){
+      y = gy;
+      const newVy = -vy * 0.42;
+      if (Math.abs(newVy) > 14){
+        rec.bounces.push({t, x, y});
+        vy = newVy;
+      } else {
+        vy = 0;
+      }
+      vx = vx * 0.7;
+    }
+    pts.push({x, y});
+    if (t >= fuseEnd){
+      rec.projs.push({startT, wk, pts});
+      applyExplosion(state, x, y, wk);
+      rec.events.push({t, x, y, wk});
+      return;
+    }
+  }
+}
+function simulateShot(state, shot, shotIdx){
+  const rec = {projs: [], events: [], bounces: [], moveWalk: null, moveFallPath: null, moveFallDmg: 0};
+  const shooterSide = shotIdx % 2;
+  let throwStartT = 0;
+  if (shot.mv){
+    const dir = shot.mv > 0 ? 1 : -1;
+    const dist = Math.abs(shot.mv);
+    const mv = simulateWalk(state, shooterSide, shot.u, dir, dist);
+    rec.moveWalk = mv.walkPath;
+    throwStartT += Math.max(0, mv.walkPath.length - 1) * WALK_STEP / WALK_SPEED;
+    if (mv.fallResult){
+      rec.moveFallPath = mv.fallResult.path;
+      rec.moveFallDmg = mv.fallResult.fallDmg;
+      throwStartT += mv.fallResult.path.length * DT;
+      if (!state.over){
+        const dead0 = state.units[0].every(u => !unitAlive(u));
+        const dead1 = state.units[1].every(u => !unitAlive(u));
+        if (dead0 && dead1){ state.over = true; state.winner = 2; }
+        else if (dead0){ state.over = true; state.winner = 1; }
+        else if (dead1){ state.over = true; state.winner = 0; }
+      }
+    }
+    throwStartT += WALK_TO_THROW_PAUSE;
+  }
+  if (state.over){ rec.endT = throwStartT; return rec; } // died mid-move -- no shot fired
+  const u = state.units[shooterSide][shot.u];
+  const a = shot.a10 / 10 * Math.PI / 180;
+  const v0 = 150 + shot.p * 4.5;
+  const vx0 = Math.cos(a)*v0, vy0 = -Math.sin(a)*v0;
+  const launchX = u.x, launchY = u.y - UNIT_R - 4;
+  if (WEAPONS[shot.w].grenade){
+    runGrenade(state, rec, launchX, launchY, vx0, vy0, shot.w, shotIdx, throwStartT);
+  } else {
+    runProj(state, rec, launchX, launchY, vx0, vy0, shot.w, shotIdx, throwStartT, shooterSide, shot.u, 0);
+  }
+  rec.endT = rec.events.reduce((m, e) => Math.max(m, e.t), 0);
+  return rec;
+}
+
+/* ---------- URL encoding: #d=V~seed36~shotchars (10 chars per shot: w+a10(3)+p(2)+u(1)+sgn(1)+mv(2)) ---------- */
+function pad36(n, len){ let s = n.toString(36); while (s.length < len) s = "0" + s; return s; }
+function encodeDuel(seed, shots){
+  return "d=" + VERSION + "~" + seed.toString(36) + "~" +
+    shots.map(s => s.w + pad36(s.a10, 3) + pad36(s.p, 2) + String(s.u) +
+      (s.mv < 0 ? "0" : "1") + pad36(Math.abs(s.mv || 0), 2)).join("");
+}
+function decodeDuel(hash){
+  try{
+    const m = /(?:^|[#&])d=([^&]+)/.exec(hash);
+    if (!m) return null;
+    const f = decodeURIComponent(m[1]).split("~");
+    if (f.length !== 3 || f[0] !== VERSION) return null;
+    const seed = parseInt(f[1], 36) >>> 0;
+    if (!Number.isFinite(seed)) return null;
+    const sc = f[2];
+    if (sc.length % 10 !== 0 || sc.length / 10 > MAX_SHOTS) return null;
+    const shots = [];
+    const ammo = [{i:0,c:0,d:0,g:0,v:0,m:0},{i:0,c:0,d:0,g:0,v:0,m:0}];
+    for (let i = 0; i < sc.length; i += 10){
+      const w = sc[i];
+      if (!WEAPON_KEYS.includes(w)) return null;
+      const a10 = parseInt(sc.slice(i+1, i+4), 36);
+      const p = parseInt(sc.slice(i+4, i+6), 36);
+      const u = parseInt(sc[i+6], 10);
+      const sgn = sc[i+7];
+      const mvMag = parseInt(sc.slice(i+8, i+10), 36);
+      if (!Number.isFinite(a10) || !Number.isFinite(p) || a10 > 3599 || p > 100) return null;
+      if (!(u === 0 || u === 1)) return null;
+      if (!(sgn === "0" || sgn === "1")) return null;
+      if (!Number.isFinite(mvMag) || mvMag < 0 || mvMag > WALK_BUDGET) return null;
+      const mv = mvMag === 0 ? 0 : (sgn === "0" ? -mvMag : mvMag);
+      const side = (i/10) % 2;
+      if (w !== "s"){ ammo[side][w]++; if (ammo[side][w] > WEAPONS[w].ammo) return null; }
+      shots.push({w, a10, p, u, mv});
+    }
+    return {seed, shots};
+  }catch(e){ return null; }
+}
+/* ---------- rivalry score: carried across rematches as an independent &r=V~winsA~winsB segment ---------- */
+function encodeRivalry(riv){
+  return "r=" + VERSION + "~" + riv[0] + "~" + riv[1];
+}
+function decodeRivalry(hash){
+  try{
+    const m = /(?:^|[#&])r=([^&]+)/.exec(hash);
+    if (!m) return null;
+    const f = decodeURIComponent(m[1]).split("~");
+    if (f.length !== 3 || f[0] !== VERSION) return null;
+    const a = parseInt(f[1], 10), b = parseInt(f[2], 10);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b < 0 || a > 999 || b > 999) return null;
+    return [a, b];
+  }catch(e){ return null; }
+}
+/* reconstruct silently up to (but not including) shot index `until` */
+function reconstruct(seed, shots, until){
+  const st = newDuel(seed);
+  for (let i = 0; i < until && i < shots.length; i++){
+    if (st.over) break;
+    simulateShot(st, shots[i], i);
+  }
+  return st;
+}
+
+/* ================= DOM / rendering / interaction ================= */
+const $ = id => document.getElementById(id);
+const canvas = $("game"), ctx2 = canvas.getContext("2d");
+const hud = $("hud"), banner = $("banner"), aimHint = $("aimHint");
+const weaponsBar = $("weapons"), windVal = $("windVal");
+const unitSwitchEl = $("unitSwitch");
+const cancelZoneEl = $("cancelZone");
+const CANCEL_ZONE_PX = 70;
+const titleOv = $("titleOv"), incomingOv = $("incomingOv"), handoffOv = $("handoffOv"), overOv = $("overOv");
+const toastEl = $("toast");
+const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const SIDE = [
+  {name:"Green team", color:"#5EF2B8", trim:"#2E9D77"},
+  {name:"Violet team", color:"#9D7BFF", trim:"#6A4FC7"},
+];
+
+/* ---------- audio ---------- */
+const AudioFX = (()=>{
+  let ctx = null, master = null, verb = null;
+
+  function makeDistCurve(amount){
+    const n = 256, curve = new Float32Array(n);
+    for (let i = 0; i < n; i++){
+      const x = i*2/n - 1;
+      curve[i] = Math.tanh(x*amount) / Math.tanh(amount);
+    }
+    return curve;
+  }
+  let distLight = null, distHeavy = null;
+
+  function ensure(){
+    if (ctx){ if (ctx.state === "suspended") ctx.resume(); return true; }
+    try{
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      distLight = makeDistCurve(2.4);
+      distHeavy = makeDistCurve(5.5);
+      // master bus: gentle compressor glues every layered sound together and adds punch
+      master = ctx.createDynamicsCompressor();
+      master.threshold.setValueAtTime(-20, ctx.currentTime);
+      master.knee.setValueAtTime(22, ctx.currentTime);
+      master.ratio.setValueAtTime(4, ctx.currentTime);
+      master.attack.setValueAtTime(0.003, ctx.currentTime);
+      master.release.setValueAtTime(0.16, ctx.currentTime);
+      master.connect(ctx.destination);
+      // cheap short "space" send: two short feedback delays, not a full reverb,
+      // but enough to stop impacts sounding flat/dry
+      verb = ctx.createGain(); verb.gain.value = 1;
+      const vout = ctx.createGain(); vout.gain.value = 0.14; vout.connect(master);
+      const d1 = ctx.createDelay(0.5); d1.delayTime.value = 0.035;
+      const fb1 = ctx.createGain(); fb1.gain.value = 0.30;
+      const d2 = ctx.createDelay(0.5); d2.delayTime.value = 0.068;
+      const fb2 = ctx.createGain(); fb2.gain.value = 0.22;
+      verb.connect(d1); d1.connect(fb1); fb1.connect(d1); d1.connect(vout);
+      verb.connect(d2); d2.connect(fb2); fb2.connect(d2); d2.connect(vout);
+      return true;
+    }catch(e){ ctx = null; return false; }
+  }
+  let creakPower = 0, creakTimer = null;
+  let bodyOsc = null, bodyGain = null;
+  function ensureDrawLoop(){
+    if (!ctx || bodyOsc) return;
+    // very quiet continuous low tone -- just enough "held tension" body
+    // underneath the creaks, not the main event
+    bodyOsc = ctx.createOscillator();
+    bodyOsc.type = "sine"; bodyOsc.frequency.value = 55;
+    bodyGain = ctx.createGain(); bodyGain.gain.value = 0;
+    bodyOsc.connect(bodyGain); bodyGain.connect(master);
+    bodyOsc.start();
+  }
+  function creakBurst(){
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const dur = 0.045 + Math.random()*0.05;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 0.55);
+    const s = ctx.createBufferSource(); s.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = "bandpass";
+    f.frequency.value = 140 + creakPower*420 + (Math.random()-0.5)*70;
+    f.Q.value = 7 + Math.random()*7;
+    const g = ctx.createGain();
+    const vol = 0.035 + creakPower*creakPower*0.16;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(f); f.connect(g); g.connect(master);
+    s.start(t);
+  }
+  function scheduleCreak(){
+    creakBurst();
+    // tighter, more frequent creaks the harder you pull -- mimics stick-slip
+    // friction ramping up as a bow/rope nears full draw
+    const gap = Math.max(35, 260 - creakPower*210) + Math.random()*70;
+    creakTimer = setTimeout(scheduleCreak, gap);
+  }
+  /* opts: {dist:'light'|'heavy', verb:bool, attack:seconds} */
+  function tone(freq, dur, type, vol, slideTo, delay, opts){
+    if (!ctx) return;
+    opts = opts || {};
+    const t = ctx.currentTime + (delay || 0);
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.16, t + (opts.attack || 0.012));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let node = o;
+    if (opts.dist){
+      const ws = ctx.createWaveShaper();
+      ws.curve = opts.dist === "heavy" ? distHeavy : distLight;
+      node.connect(ws); node = ws;
+    }
+    node.connect(g); g.connect(master);
+    if (opts.verb) g.connect(verb);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  /* opts: {type:'lowpass'|'bandpass'|'highpass', Q, dist, verb} */
+  function noise(dur, fStart, fEnd, vol, delay, opts){
+    if (!ctx) return;
+    opts = opts || {};
+    const t = ctx.currentTime + (delay || 0);
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 1.4);
+    const s = ctx.createBufferSource(); s.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = opts.type || "lowpass";
+    if (opts.Q) f.Q.value = opts.Q;
+    f.frequency.setValueAtTime(fStart, t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(fEnd,20), t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    let node = f;
+    if (opts.dist){
+      const ws = ctx.createWaveShaper();
+      ws.curve = opts.dist === "heavy" ? distHeavy : distLight;
+      f.connect(ws); node = ws;
+    }
+    s.connect(f); node.connect(g); g.connect(master);
+    if (opts.verb) g.connect(verb);
+    s.start(t);
+  }
+  /* a very short, sharp broadband transient -- the "attack" that makes a hit
+     read as a hit rather than a swell. used at the front of nearly every
+     impactful sound. */
+  function click(vol, delay){
+    if (!ctx) return;
+    const t = ctx.currentTime + (delay || 0);
+    const len = Math.floor(ctx.sampleRate * 0.012);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 0.5);
+    const s = ctx.createBufferSource(); s.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 1200;
+    const g = ctx.createGain(); g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.012);
+    s.connect(f); f.connect(g); g.connect(master);
+    s.start(t);
+  }
+  return {
+    unlock(){ return ensure(); },
+    suspend(){ try{ if (ctx && ctx.state === "running") ctx.suspend(); }catch(e){} },
+    resume(){ try{ if (ctx && ctx.state === "suspended") ctx.resume(); }catch(e){} },
+    launch(p){
+      click(0.1, 0);
+      noise(0.32, 1000 + p*16, 280, 0.32, 0.002, {type:"bandpass", Q:0.9});
+      tone(180 + p*2.4, .2, "triangle", .11, 95, 0.005, {dist:"light"});
+    },
+    impact(big){
+      click(big ? 0.22 : 0.14, 0);
+      noise(big ? 0.5 : 0.32, big ? 3200 : 2200, 110, big ? 0.55 : 0.4, 0.004, {type:"lowpass"});
+      noise(0.15, 7000, 3000, big ? 0.14 : 0.1, 0.01, {type:"highpass"});
+      tone(big ? 58 : 88, big ? 0.4 : 0.28, "sine", big ? 0.45 : 0.3, 30, 0, {dist:"heavy", verb:true});
+      tone(big ? 32 : 46, big ? 0.55 : 0.32, "sine", big ? 0.32 : 0.18, 20, 0.015, {verb:true});
+      tone(big ? 1500 : 1250, 0.045, "square", big ? 0.09 : 0.06, null, 0, {dist:"light"});
+      if (big){
+        noise(0.65, 550, 85, 0.24, 0.05, {type:"lowpass", verb:true});
+        tone(24, 0.6, "sine", 0.18, 16, 0.04);
+      }
+    },
+    fizzle(){ noise(0.5, 700, 120, 0.12, 0, {type:"lowpass"}); tone(310, .18, "sine", .04, 140, 0.05); },
+    bounce(){
+      click(0.07, 0);
+      tone(140, .07, "sine", .11, 65, 0, {dist:"light"});
+      tone(720, .045, "triangle", .1, 410);
+      tone(1600, .025, "sine", .05, 2100);
+    },
+    pop(){
+      click(0.1, 0);
+      noise(0.05, 3800, 900, 0.15, 0, {type:"bandpass", Q:1.2});
+      tone(640, .07, "square", .08, 950, 0, {dist:"light"});
+    },
+    tick(){ tone(880, .05, "sine", .06); },
+    step(){ noise(0.09, 1400, 400, 0.1, 0, {type:"lowpass"}); },
+    land(){
+      click(0.1, 0);
+      noise(0.28, 1400, 200, 0.22, 0.004, {type:"lowpass"});
+      tone(70, 0.22, "sine", 0.14, 45);
+    },
+    squawk(){
+      noise(0.04, 2600, 1100, 0.06, 0, {type:"bandpass", Q:2});
+      tone(1550, .045, "sawtooth", .08, 1050, 0, {dist:"light"});
+      tone(1150, .04, "sawtooth", .06, 780, 0.03, {dist:"light"});
+    },
+    fanfare(){
+      [523,659,784,1046].forEach((f,i)=>tone(f,.16,"triangle",.17,null,i*0.09,{verb:true}));
+      tone(1568, 0.35, "sine", 0.1, null, 0.4, {verb:true});
+      click(0.05, 0.4);
+    },
+    dirge(){
+      tone(220,.42,"sine",.19,158,0,{dist:"light"});
+      tone(165,.52,"sine",.15,118,0.22,{dist:"light"});
+      tone(108,.7,"sine",.13,78,0.16,{verb:true});
+      noise(0.55, 350, 85, 0.07, 0.1, {type:"lowpass"});
+    },
+    finalBlow(){
+      click(0.24, 0);
+      tone(55, 0.9, "sine", 0.34, 27, 0, {dist:"heavy", verb:true});
+      tone(29, 1.15, "sine", 0.24, 16, 0.03, {verb:true});
+      tone(1350, 0.17, "square", 0.13, 300, 0.06, {dist:"light"});
+      noise(0.68, 2200, 75, 0.32, 0.06, {type:"lowpass", verb:true});
+    },
+    rumble(){
+      noise(0.95, 750, 130, 0.32, 0, {type:"lowpass", verb:true});
+      tone(68, 0.85, "sine", 0.24, 42, 0, {dist:"light"});
+      noise(0.55, 1500, 280, 0.16, 0.15, {type:"bandpass", Q:0.8});
+    },
+    drawUpdate(power01){
+      ensureDrawLoop();
+      if (!ctx || !bodyGain) return;
+      creakPower = power01;
+      if (!creakTimer) scheduleCreak();
+      bodyGain.gain.setTargetAtTime(0.02 + power01*0.05, ctx.currentTime, 0.05);
+      bodyOsc.frequency.setTargetAtTime(50 + power01*35, ctx.currentTime, 0.08);
+    },
+    drawStop(){
+      if (creakTimer){ clearTimeout(creakTimer); creakTimer = null; }
+      creakPower = 0;
+      if (bodyGain && ctx) bodyGain.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+    },
+  };
+})();
+function buzz(p){ try{ if (navigator.vibrate) navigator.vibrate(p); }catch(e){} }
+let toastTimer = 0;
+function toast(msg){
+  toastEl.textContent = msg; toastEl.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>toastEl.classList.remove("on"), 2400);
+}
+
+/* ---------- safe local storage (device-only, never shared) ---------- */
+const store = (()=>{
+  const mem = {};
+  return {
+    get(k){ try{ return (CG.ready ? CG.getItem(k) : localStorage.getItem(k)) ?? mem[k] ?? null; }catch(e){ return mem[k] ?? null; } },
+    set(k,v){ mem[k]=v; try{ if (CG.ready) CG.setItem(k,v); else localStorage.setItem(k,v); }catch(e){} }
+  };
+})();
+function loadCareer(){
+  return {
+    wins: parseInt(store.get("sf_wins")||"0",10)||0,
+    losses: parseInt(store.get("sf_losses")||"0",10)||0,
+    streak: parseInt(store.get("sf_streak")||"0",10)||0,
+    bestHit: parseInt(store.get("sf_bestHit")||"0",10)||0,
+    fallKills: parseInt(store.get("sf_fallKills")||"0",10)||0,
+  };
+}
+let career = loadCareer();
+function recordResult(){
+  const fp = seed + ":" + shots.length;
+  if (store.get("sf_lastFP") === fp) return; // already recorded this exact match conclusion
+  store.set("sf_lastFP", fp);
+  const w = state.winner;
+  if (w === mySide){ career.wins++; career.streak++; }
+  else if (w === (1-mySide)){ career.losses++; career.streak = 0; }
+  store.set("sf_wins", String(career.wins));
+  store.set("sf_losses", String(career.losses));
+  store.set("sf_streak", String(career.streak));
+}
+
+/* ---------- game session ---------- */
+let seed, shots, state, myTurnIdx, mySide, myUnitIdx = 0;
+let mode = "title";       // title | incoming | replay | aim | flight | handoff | over
+let selWeapon = "s";
+let pendingMove = 0;      // signed world units queued to walk this turn, reset each new aim
+const WALK_TAP_STEP = 10; // world units moved per tap of a walk button
+let playback = null;
+let pendingShot = null;
+let lastDmg = [0,0];
+let particles = [], floaters = [], flakes = [];
+let debris = [], dust = [], shockwaves = [], flying = [], avalancheWaves = [];
+let shake = 0, zoomPunch = 1, flashPunch = 0, chargeShake = 0;
+let rivalry = [0, 0], pendingRivalry = null;
+let slowmoT = 0;
+const SLOWMO_FACTOR = 0.2;
+
+function initFromURL(){
+  const inv = CG.inviteParam("d");
+  const hsrc = location.hash || (inv ? "#" + inv : "");
+  const d = decodeDuel(hsrc);
+  rivalry = decodeRivalry(hsrc) || [0, 0];
+  if (d && d.shots.length > 0){
+    seed = d.seed; shots = d.shots;
+    state = reconstruct(seed, shots, shots.length - 1);
+    myTurnIdx = shots.length; mySide = myTurnIdx % 2;
+    if (state.over){
+      finishReplaySetup(); return;
+    }
+    mode = "incoming";
+    $("incomingTxt").textContent = SIDE[(shots.length-1)%2].name + " fired at you";
+    incomingOv.classList.remove("hidden");
+    titleOv.classList.add("hidden");
+  } else {
+    seed = (Math.random()*4294967296) >>> 0;
+    shots = [];
+    state = newDuel(seed);
+    myTurnIdx = 0; mySide = 0;
+    mode = "title";
+  }
+  updateHUD();
+  updateRivalryUI();
+}
+function updateRivalryUI(){
+  const el = document.getElementById("rivTitle");
+  if (el) el.textContent = (rivalry[0] || rivalry[1])
+    ? "Head-to-head: Green " + rivalry[0] + " – " + rivalry[1] + " Violet" : "";
+}
+function finishReplaySetup(){
+  mode = "over"; showGameOver(false);
+}
+
+/* ---------- HUD ---------- */
+function sideHpTotal(units, side){ return units[side].reduce((a,u)=>a+Math.max(0,u.hp),0); }
+function updateHpBars(units){
+  for (let i = 0; i < UNITS_PER_SIDE; i++){
+    const l = document.getElementById("hpL"+i), r = document.getElementById("hpR"+i);
+    if (l) l.style.width = Math.max(0, (units[0][i] ? units[0][i].hp : 0) / UNIT_HP_MAX * 100) + "%";
+    if (r) r.style.width = Math.max(0, (units[1][i] ? units[1][i].hp : 0) / UNIT_HP_MAX * 100) + "%";
+  }
+}
+function updateHUD(){
+  hud.style.display = "flex";
+  updateHpBars(state.units);
+  const w = windFor(seed, mode === "flight" || mode === "replay" ? Math.max(0, (playback ? playbackShotIdx : myTurnIdx)) : myTurnIdx);
+  windVal.textContent = (w < 0 ? "← " : "→ ") + Math.abs(w);
+  windVal.style.color = Math.abs(w) > 26 ? "var(--amber)" : "var(--ice)";
+}
+function setBanner(txt, color){
+  banner.textContent = txt;
+  banner.style.color = color || "var(--snow)";
+  banner.classList.toggle("on", !!txt);
+  const glow = $("turnGlow");
+  if (txt && color){
+    glow.style.boxShadow = `inset 0 0 130px -34px ${color}`;
+    glow.classList.add("on");
+  } else {
+    glow.classList.remove("on");
+  }
+}
+function refreshWeaponBar(){
+  const used = {i:0, c:0, d:0, g:0, v:0, m:0};
+  for (let i = mySide; i < shots.length; i += 2){
+    const w = shots[i].w; if (w !== "s") used[w]++;
+  }
+  document.querySelectorAll(".wpn").forEach(el => {
+    const k = el.dataset.w;
+    if (k === "s") return;
+    const left = WEAPONS[k].ammo - (used[k] || 0);
+    el.querySelector(".wa").textContent = left;
+    el.classList.toggle("empty", left <= 0);
+    if (left <= 0 && selWeapon === k){ selWeapon = "s"; }
+  });
+  document.querySelectorAll(".wpn").forEach(el =>
+    el.classList.toggle("sel", el.dataset.w === selWeapon));
+}
+document.querySelectorAll(".wpn").forEach(el => {
+  el.addEventListener("pointerdown", e => {
+    e.stopPropagation();
+    if (document.body.classList.contains("beginner") && el.dataset.w !== "s"){
+      toast("🔒 " + WEAPONS[el.dataset.w].name + " unlocks after this match"); buzz(8); return;
+    }
+    if (el.classList.contains("empty")) return;
+    selWeapon = el.dataset.w;
+    AudioFX.tick(); buzz(5);
+    refreshWeaponBar();
+  });
+});
+function refreshUnitSwitch(){
+  const u = state.units[mySide][myUnitIdx];
+  const label = myUnitIdx === 0 ? "Front" : "Back";
+  $("unitSwitchTxt").textContent = label + " · " + Math.max(0, u.hp) + " HP";
+}
+unitSwitchEl.addEventListener("pointerdown", e => {
+  e.stopPropagation();
+  if (mode !== "aim") return;
+  const aliveIdx = [];
+  for (let i = 0; i < state.units[mySide].length; i++) if (unitAlive(state.units[mySide][i])) aliveIdx.push(i);
+  if (aliveIdx.length <= 1) return;
+  const cur = aliveIdx.indexOf(myUnitIdx);
+  myUnitIdx = aliveIdx[(cur+1) % aliveIdx.length];
+  pendingMove = 0;
+  updateWalkUI();
+  AudioFX.squawk(); buzz(5);
+  refreshUnitSwitch();
+});
+
+/* ---------- flow ---------- */
+let playbackShotIdx = 0;
+function startAim(){
+  CG.start();
+  mode = "aim";
+  titleOv.classList.add("hidden");
+  incomingOv.classList.add("hidden");
+  handoffOv.classList.add("hidden");
+  myUnitIdx = state.units[mySide].findIndex(unitAlive);
+  if (myUnitIdx < 0) myUnitIdx = 0;
+  pendingMove = 0;
+  updateWalkUI();
+  refreshUnitSwitch();
+  weaponsBar.classList.add("on");
+  unitSwitchEl.classList.add("on");
+  $("walkRow").classList.add("on");
+  aimHint.classList.add("on");
+  $("aimReticle").classList.add("on");
+  $("cancelHint").classList.add("on");
+  setBanner(solo ? "Your turn · vs " + solo.name : "Your turn · " + SIDE[mySide].name, SIDE[mySide].color);
+  refreshWeaponBar();
+  updateHUD();
+}
+let visGround = null, scratch = null;
+function startPlayback(shotIdx, shot, isMine){
+  if (isMine){
+    if (shotIdx === 0) trackEvent("match_started");
+    trackEvent("shot_fired", {weapon: shot.w, power: shot.p});
+  }
+  playbackShotIdx = shotIdx;
+  const preHp = [sideHpTotal(state.units,0), sideHpTotal(state.units,1)];
+  const rec = simulateShot(state, shot, shotIdx); // mutates state to post-shot truth
+  const postHp = [sideHpTotal(state.units,0), sideHpTotal(state.units,1)];
+  lastDmg = [Math.max(0,preHp[0]-postHp[0]), Math.max(0,preHp[1]-postHp[1])];
+  const walkDur = rec.moveWalk ? Math.max(0, rec.moveWalk.length-1) * WALK_STEP / WALK_SPEED : 0;
+  const fallDur = rec.moveFallPath ? rec.moveFallPath.length * DT : 0;
+  const pauseDur = rec.moveWalk ? WALK_TO_THROW_PAUSE : 0;
+  const launchAt = walkDur + fallDur + pauseDur;
+  // the player who just walked already watched it happen live while aiming --
+  // replaying it again during their own throw would look like snapping back and
+  // re-walking. Only animate the walk for someone seeing this turn for the first
+  // time (the opponent, opening the link later).
+  const skipWalkAnim = isMine && !!rec.moveWalk;
+  playback = {
+    rec, t: skipWalkAnim ? Math.max(-0.35, launchAt - 0.35) : -0.35,
+    appliedIdx: 0, bounceIdx: 0, isMine, shotIdx,
+    shooterSide: shotIdx % 2, shooterUnitIdx: shot.u,
+    walkDur, fallDur, launchAt, skipWalkAnim,
+    launchPlayed: false, shotPower: shot.p, stepPlayed: skipWalkAnim, landPlayed: skipWalkAnim,
+  };
+  visGround = reconstruct(seed, shots.concat(isMine ? [shot] : []).slice(0, shotIdx), shotIdx).ground;
+  scratch = reconstruct(seed, shots.concat(isMine ? [shot] : []).slice(0, shotIdx), shotIdx);
+  flying.length = 0;
+  avalancheWaves.length = 0;
+  slowmoT = 0;
+  mode = isMine ? "flight" : "replay";
+  weaponsBar.classList.remove("on");
+  unitSwitchEl.classList.remove("on");
+  $("walkRow").classList.remove("on");
+  $("walkWarn").classList.remove("on");
+  $("aimReticle").classList.remove("on");
+  $("cancelHint").classList.remove("on");
+  aimHint.classList.remove("on");
+  setBanner("");
+  buzz(10);
+}
+
+function playbackTick(dt){
+  const pb = playback;
+  pb.t += dt;
+  const rec = pb.rec;
+  if (rec.moveWalk && !pb.stepPlayed && pb.t >= 0){
+    AudioFX.step();
+    pb.stepPlayed = true;
+  }
+  if (rec.moveFallPath && !pb.landPlayed && pb.t >= pb.walkDur){
+    AudioFX.land();
+    spawnBurst(rec.moveFallPath[rec.moveFallPath.length-1].x, rec.moveFallPath[rec.moveFallPath.length-1].y,
+      6, "#EFF6FF", "#8FD8FF");
+    pb.landPlayed = true;
+  }
+  if (!pb.launchPlayed && pb.t >= pb.launchAt){
+    AudioFX.launch(pb.shotPower);
+    pb.launchPlayed = true;
+  }
+  while (pb.bounceIdx < rec.bounces.length && rec.bounces[pb.bounceIdx].t <= pb.t){
+    const bv = rec.bounces[pb.bounceIdx++];
+    AudioFX.bounce();
+    spawnBurst(bv.x, bv.y, 5, "#EFF6FF", "#8FD8FF");
+    buzz(6);
+  }
+  while (pb.appliedIdx < rec.events.length && rec.events[pb.appliedIdx].t <= pb.t){
+    const ev = rec.events[pb.appliedIdx++];
+    if (ev.fizzle){
+      AudioFX.fizzle();
+      spawnBurst(ev.x, Math.min(ev.y, H), 6, "#8FD8FF", "#EFF6FF");
+    } else {
+      const wasOver = scratch.over;
+      const isAvalanche = !!WEAPONS[ev.wk].avalanche;
+      let hits, knockEvents;
+      if (isAvalanche){
+        const ava = runAvalanche(scratch, ev.x, ev.y, ev.wk);
+        hits = ava.hits; knockEvents = ava.knockEvents;
+        avalancheWaves.push({path: ava.path, startT: pb.t, spawnedIdx: 0});
+        AudioFX.rumble();
+        shake = reducedMotion ? 0 : 24;
+        zoomPunch = reducedMotion ? 1 : 1.05;
+        flashPunch = 0.22;
+      } else {
+        const res = applyExplosion(scratch, ev.x, ev.y, ev.wk);
+        hits = res.hits; knockEvents = res.knockEvents;
+        const big = ev.wk === "i";
+        const w = WEAPONS[ev.wk];
+        AudioFX.impact(big);
+        buzz(big ? [35,45,90] : ev.wk === "d" ? [16,55] : [24,35,45]);
+        shake = reducedMotion ? 0 : (big ? 32 : ev.wk === "d" ? 16 : 19);
+        zoomPunch = reducedMotion ? 1 : (big ? 1.07 : 1.035);
+        flashPunch = big ? 0.55 : 0.32;
+        spawnBurst(ev.x, ev.y, big ? 70 : 38, "#EFF6FF", "#8FD8FF");
+        spawnDebris(ev.x, ev.y, big ? 22 : 13, big);
+        spawnDust(ev.x, ev.y, big ? 16 : 10);
+        shockwaves.push({x: ev.x, y: ev.y, t: 0,
+          life: big ? 0.6 : 0.42,
+          maxR: (big ? 145 : 92) + w.splash * 0.4,
+          color: big ? "143,216,255" : "239,246,255"});
+        if (ev.wk === "c") AudioFX.pop();
+      }
+      const justEnded = !wasOver && scratch.over;
+      visGround = scratch.ground;
+      if (justEnded && !reducedMotion){
+        slowmoT = 1.3;
+        AudioFX.finalBlow();
+        shake = Math.max(shake, 40);
+        zoomPunch = Math.max(zoomPunch, 1.14);
+        flashPunch = Math.max(flashPunch, 0.8);
+      }
+      for (const h of hits){
+        floaters.push({x: h.x, y: h.y - 24, txt: "-" + h.dmg, c: "#FF7A6B", t: 0});
+        if (pb.isMine && h.side !== mySide && h.dmg > career.bestHit){
+          career.bestHit = h.dmg;
+          store.set("sf_bestHit", String(career.bestHit));
+          toast("🏆 New best hit: " + h.dmg);
+        }
+      }
+      for (const ke of knockEvents){
+        flying.push({side: ke.side, idx: ke.idx, path: ke.path, startT: pb.t});
+        if (ke.fallDmg > 0){
+          floaters.push({x: ke.fromX, y: ke.fromY - 42, txt: "-" + ke.fallDmg + " fall", c: "#FFC46B", t: 0});
+          if (pb.isMine && ke.side !== mySide && ke.died){
+            career.fallKills++;
+            store.set("sf_fallKills", String(career.fallKills));
+            toast("💀 Fall kill!");
+          }
+        }
+      }
+      updateHpBars(scratch.units);
+    }
+  }
+  for (let i = flying.length-1; i >= 0; i--){
+    const f = flying[i];
+    if (pb.t - f.startT > f.path.length*DT + 0.05) flying.splice(i,1);
+  }
+  for (let i = avalancheWaves.length-1; i >= 0; i--){
+    const wv = avalancheWaves[i];
+    const frontDist = Math.max(0, pb.t - wv.startT) * AVA_SPEED;
+    while (wv.spawnedIdx < wv.path.length && wv.spawnedIdx*AVA_STEP <= frontDist){
+      const p = wv.path[wv.spawnedIdx];
+      if (wv.spawnedIdx % 2 === 0) spawnBurst(p.x, p.y - 6, 3, "#EFF6FF", "#8FD8FF");
+      if (wv.spawnedIdx % 3 === 0) spawnDust(p.x, p.y - 4, 2);
+      wv.spawnedIdx++;
+    }
+    if (wv.spawnedIdx >= wv.path.length){
+      const last = wv.path[wv.path.length - 1];
+      spawnBurst(last.x, last.y, 22, "#EFF6FF", "#8FD8FF");
+      avalancheWaves.splice(i, 1);
+    }
+  }
+  const lastEnd = rec.projs.reduce((m,p) => Math.max(m, p.startT + p.pts.length*DT), 0);
+  if (pb.t > lastEnd + 0.9 && flying.length === 0 && avalancheWaves.length === 0){
+    playback = null;
+    visGround = null; scratch = null;
+    onPlaybackDone(pb);
+  }
+}
+function onPlaybackDone(pb){
+  updateHpBars(state.units);
+  if (pb.isMine){
+    shots.push(pendingShot); pendingShot = null;
+    if (state.over){ mode = "over"; showGameOver(true); return; }
+    if (solo){ botTurn(); return; }
+    mode = "handoff";
+    CG.stop();
+    const dealt = lastDmg[1 - mySide], self = lastDmg[mySide];
+    $("handoffTitle").textContent =
+      dealt >= 30 ? "DEVASTATING" : dealt > 0 ? "HIT" : self > 0 ? "OUCH" : "MISS";
+    $("dmgLine").textContent =
+      (dealt > 0 ? "You dealt " + dealt + " dmg" : "No damage dealt") +
+      (self > 0 ? " · self-hit " + self : "");
+    handoffOv.classList.remove("hidden");
+  } else {
+    if (state.over){ mode = "over"; showGameOver(false); return; }
+    myTurnIdx = shots.length;
+    startAim();
+  }
+}
+function showGameOver(justSent){
+  weaponsBar.classList.remove("on"); unitSwitchEl.classList.remove("on"); aimHint.classList.remove("on"); setBanner("");
+  $("walkRow").classList.remove("on"); $("walkWarn").classList.remove("on");
+  $("aimReticle").classList.remove("on"); $("cancelHint").classList.remove("on");
+  const w = state.winner;
+  $("overTitle").textContent = w === 2 ? "MUTUAL BURIAL" :
+    solo ? (w === mySide ? "YOU WIN" : solo.name.toUpperCase() + " WINS") :
+    SIDE[w].name.toUpperCase() + " WINS";
+  $("overTitle").style.color = w === 2 ? "var(--ice)" : SIDE[w].color;
+  const iWon = w === mySide;
+  $("overSub").textContent = w === 2 ? "Both teams are buried in snow" :
+    solo ? (iWon ? "You beat " + solo.name : solo.name + " buried your team") :
+    (justSent ? (iWon ? "Send the final blow so they can watch it" : "Your team didn't make it…")
+              : (iWon ? "You won the feud" : "Your team is buried in snow"));
+  $("btnFinal").style.display = (justSent && !solo) ? "inline-block" : "none";
+  recordResult();
+  if (solo){
+    const wasBeginner = document.body.classList.contains("beginner");
+    if (wasBeginner) setTimeout(() => toast("🔓 Special weapons, walking and switching penguins unlocked"), 2600);
+    store.set("sf_solo_done", "1");
+    document.body.classList.remove("beginner");
+    const nb = $("btnNextBot"); nb.style.display = "none";
+    if (w === mySide){
+      const firstWin = !botBeaten(solo.key);
+      store.set("sf_beat_" + solo.key, "1");
+      const nk = nextBotAfter(solo.key);
+      if (nk){
+        nb.dataset.next = nk; nb.textContent = "Next: " + BOTS[nk].name; nb.style.display = "inline-block";
+        if (firstWin) setTimeout(() => toast("🔓 " + BOTS[nk].name + " unlocked"), 700);
+      } else if (firstWin){
+        setTimeout(() => toast("★ You beat all three rivals"), 700);
+      }
+    }
+    refreshBotButtons();
+  }
+  trackEvent("match_finished", {
+    turns: shots.length,
+    outcome: w === 2 ? "draw" : (w === mySide ? "win" : "loss"),
+  });
+  pendingRivalry = rivalry.slice();
+  if (w === 0) pendingRivalry[0]++; else if (w === 1) pendingRivalry[1]++;
+  $("rivLine").textContent = (pendingRivalry[0] || pendingRivalry[1])
+    ? (solo ? "You " + pendingRivalry[0] + " – " + pendingRivalry[1] + " " + solo.name
+            : "Head-to-head: Green " + pendingRivalry[0] + " – " + pendingRivalry[1] + " Violet") : "";
+  $("careerLine").textContent = "Career: " + career.wins + "W–" + career.losses + "L" +
+    (career.streak > 1 ? " · streak " + career.streak : "") +
+    (career.bestHit > 0 ? " · best hit " + career.bestHit : "") +
+    (career.fallKills > 0 ? " · " + career.fallKills + " fall kills" : "");
+  overOv.classList.remove("hidden");
+  if (w === mySide) AudioFX.fanfare(); else AudioFX.dirge();
+  buzz(w === mySide ? [20,40,20,40,60] : 80);
+}
+
+/* ---------- aiming input ---------- */
+let drag = null;
+function walkPreview(){
+  if (!pendingMove) return null;
+  const dir = pendingMove < 0 ? -1 : 1;
+  const dist = Math.abs(pendingMove);
+  const scratchUnits = JSON.parse(JSON.stringify(state.units));
+  const scr = {seed: state.seed, ground: state.ground, mtn: state.mtn, units: scratchUnits, over:false, winner:-1};
+  const mv = simulateWalk(scr, mySide, myUnitIdx, dir, dist);
+  if (mv.fallResult){
+    const last = mv.fallResult.path[mv.fallResult.path.length-1];
+    return {x: last.x, y: last.y, willFall: true, fallDmg: mv.fallResult.fallDmg, died: mv.fallResult.died};
+  }
+  const last = mv.walkPath[mv.walkPath.length-1];
+  return {x: last.x, y: last.y, willFall: false, fallDmg: 0, died: false};
+}
+function updateWalkUI(){
+  const pv = pendingMove ? walkPreview() : null;
+  const pct = Math.min(1, Math.abs(pendingMove)/WALK_BUDGET) * 50;
+  const fill = $("walkGaugeFill");
+  if (pendingMove >= 0){ fill.style.left = "50%"; fill.style.width = pct + "%"; }
+  else { fill.style.left = (50-pct) + "%"; fill.style.width = pct + "%"; }
+  const willFall = !!(pv && pv.willFall);
+  $("walkRow").classList.toggle("warn", willFall);
+  const warnEl = $("walkWarn");
+  if (willFall && pv.fallDmg > 0){
+    warnEl.textContent = (pv.died ? "☠ that fall would finish you off" : "↓ fall damage: −" + pv.fallDmg + " HP");
+    warnEl.classList.add("on");
+  } else {
+    warnEl.classList.remove("on");
+  }
+}
+function commitWalkTap(dir){
+  let requested = Math.max(-WALK_BUDGET, Math.min(WALK_BUDGET, pendingMove + dir*WALK_TAP_STEP));
+  if (requested !== 0){
+    const testDir = requested < 0 ? -1 : 1;
+    const testDist = Math.abs(requested);
+    const scratchUnits = JSON.parse(JSON.stringify(state.units));
+    const scr = {seed: state.seed, ground: state.ground, mtn: state.mtn, units: scratchUnits, over:false, winner:-1};
+    const mv = simulateWalk(scr, mySide, myUnitIdx, testDir, testDist);
+    if (!mv.fallResult){
+      // no fall at this distance -- clamp only if genuinely blocked by a slope too
+      // steep to climb, so taps past a hard wall stay inert
+      const achieved = Math.max(0, mv.walkPath.length - 1) * WALK_STEP;
+      requested = testDir * Math.min(testDist, achieved);
+    }
+    // if mv.fallResult IS set, walking this far ends in a fall -- that's the
+    // intentional risk/reward, so the requested distance stands as tapped
+  }
+  const changed = requested !== pendingMove;
+  pendingMove = requested;
+  if (changed) AudioFX.tick();
+  updateWalkUI();
+}
+$("walkLeft").addEventListener("click", e => { e.stopPropagation(); commitWalkTap(-1); });
+$("walkRight").addEventListener("click", e => { e.stopPropagation(); commitWalkTap(1); });
+function aimFrom(){
+  if (pendingMove){
+    const pv = walkPreview();
+    if (pv) return {x: pv.x, y: pv.y - UNIT_R - 4};
+  }
+  const u = state.units[mySide][myUnitIdx];
+  return {x: u.x, y: u.y - UNIT_R - 4};
+}
+function dragToShot(){
+  const dx = drag.sx - drag.cx, dy = drag.sy - drag.cy; // slingshot: pull back
+  const len = Math.sqrt(dx*dx + dy*dy);
+  const p = Math.max(0, Math.min(100, Math.round((len - 14) / 1.5)));
+  const a = Math.atan2(-dy, dx);
+  let deg = a * 180 / Math.PI; if (deg < 0) deg += 360;
+  return {w: selWeapon, a10: Math.round(deg*10) % 3600, p, u: myUnitIdx, mv: pendingMove};
+}
+window.addEventListener("pointerdown", e => {
+  if (e.target.closest && (e.target.closest(".btn") || e.target.closest(".wpn") || e.target.closest("#unitSwitch") || e.target.closest("#linkOv"))) return;
+  e.preventDefault();
+  AudioFX.unlock();
+  if (mode === "title"){ if (PORTAL) startSolo(BOT_ORDER.find(k => botUnlocked(k) && !botBeaten(k)) || "l", rivalry); else startAim(); return; }
+  if (mode === "incoming"){
+    incomingOv.classList.add("hidden");
+    startPlayback(shots.length - 1, shots[shots.length - 1], false);
+    return;
+  }
+  if (mode === "aim"){
+    drag = {sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY};
+    $("aimReticle").classList.remove("on");
+    $("cancelHint").classList.remove("on");
+    $("bottomHud").classList.add("dimmed");
+  }
+}, {passive:false});
+window.addEventListener("pointermove", e => {
+  if (drag && mode === "aim"){
+    e.preventDefault();
+    drag.cx = e.clientX; drag.cy = e.clientY;
+    cancelZoneEl.classList.toggle("on", e.clientY > VH - CANCEL_ZONE_PX);
+    const shot = dragToShot();
+    const power01 = shot.p / 100;
+    chargeShake = reducedMotion ? 0 : Math.pow(power01, 2.1) * 4.2;
+    AudioFX.drawUpdate(power01);
+  }
+}, {passive:false});
+document.addEventListener("touchmove", e => {
+  if (drag && mode === "aim") e.preventDefault();
+}, {passive:false});
+document.addEventListener("touchstart", e => {
+  if (mode === "aim" && e.touches.length > 1) e.preventDefault(); // block pinch-zoom mid-aim
+}, {passive:false});
+window.addEventListener("pointerup", e => {
+  if (drag && mode === "aim"){
+    const inCancelZone = e.clientY > VH - CANCEL_ZONE_PX;
+    const shot = dragToShot();
+    const wasDrag = shot.p > 4 && !inCancelZone;
+    drag = null;
+    chargeShake = 0;
+    AudioFX.drawStop();
+    cancelZoneEl.classList.remove("on");
+    $("bottomHud").classList.remove("dimmed");
+    if (wasDrag){
+      pendingShot = shot;
+      lastDmg = [0,0];
+      startPlayback(myTurnIdx, shot, true);
+    } else if (inCancelZone){
+      AudioFX.tick(); buzz(4);
+      $("aimReticle").classList.add("on");
+      $("cancelHint").classList.add("on");
+    } else {
+      // a plain tap on one of your own penguins selects it
+      if (!document.body.classList.contains("beginner")) trySelectPenguinAt(e.clientX, e.clientY);
+      $("aimReticle").classList.add("on");
+      $("cancelHint").classList.add("on");
+    }
+  }
+}, {passive:true});
+function trySelectPenguinAt(cx, cy){
+  const rect = canvas.getBoundingClientRect();
+  const px = cx - rect.left, py = cy - rect.top;   // sx()/sy() are in CSS pixels
+  let best = -1, bestD = Infinity;
+  state.units[mySide].forEach((u, i) => {
+    if (!unitAlive(u)) return;
+    const d = Math.hypot(sx(u.x) - px, sy(u.y) - py);
+    if (d < bestD){ bestD = d; best = i; }
+  });
+  if (best >= 0 && best !== myUnitIdx && bestD < Math.max(40, UNIT_R*SC*3)){
+    myUnitIdx = best; pendingMove = 0;
+    updateWalkUI(); refreshUnitSwitch();
+    AudioFX.squawk(); buzz(5);
+  }
+}
+window.addEventListener("pointercancel", () => {
+  drag = null; chargeShake = 0; AudioFX.drawStop();
+  cancelZoneEl.classList.remove("on");
+  $("bottomHud").classList.remove("dimmed");
+  if (mode === "aim"){ $("aimReticle").classList.add("on"); $("cancelHint").classList.add("on"); }
+}, {passive:true});
+
+/* ---------- share ---------- */
+/* Duel links lead to the game's page on Skerry Arcade (/<game>/#...), which starts the game with the link's state. */
+function linkBase(){
+  const m = location.pathname.match(/^(.*)\/play\/([^\/]+)\/[^\/]*$/);
+  return location.origin + (m ? m[1] + "/" + m[2] + "/" : location.pathname);
+}
+function buildURL(){
+  const h = encodeDuel(seed, shots) + "&" + encodeRivalry(rivalry);
+  const cg = CG.ready ? CG.inviteLink({d: h}) : null;
+  return cg || (linkBase() + "#" + h);
+}
+async function shareTurn(final){
+  const url = buildURL();
+  const dealt = lastDmg ? lastDmg[1 - mySide] : 0;
+  const text = final
+    ? "☃️ SNOWFEUD — the feud is over. Watch the final blow:"
+    : "☃️ SNOWFEUD — your move." + (dealt > 0 ? " I just dealt " + dealt + " dmg:" : " My penguins are waiting:");
+  if (navigator.share){
+    try{ await navigator.share({title:"SNOWFEUD", text, url}); return; }catch(e){}
+  }
+  try{ await navigator.clipboard.writeText(text + " " + url); toast("Turn link copied — paste it to your rival"); }
+  catch(e){ showLinkBox(url); }
+}
+let linkReturn = null;
+function showLinkBox(url){
+  const box = $("linkBox"); box.value = url;
+  handoffOv.classList.add("hidden"); overOv.classList.add("hidden");
+  linkReturn = mode;
+  $("linkOv").classList.remove("hidden");
+  setTimeout(() => { try{ box.focus(); box.select(); }catch(e){} }, 50);
+}
+$("linkCopy").addEventListener("click", e => {
+  e.stopPropagation();
+  const box = $("linkBox"); box.focus(); box.select();
+  let ok = false; try{ ok = document.execCommand("copy"); }catch(err){}
+  toast(ok ? "Link copied — paste it to your rival" : "Press and hold the link to copy it");
+});
+$("linkClose").addEventListener("click", e => {
+  e.stopPropagation(); $("linkOv").classList.add("hidden");
+  if (linkReturn === "handoff") handoffOv.classList.remove("hidden");
+  else if (linkReturn === "over") overOv.classList.remove("hidden");
+});
+$("btnSend").addEventListener("click", e => { e.stopPropagation(); shareTurn(false); });
+$("btnTestSelf").addEventListener("click", e => {
+  e.stopPropagation();
+  location.hash = encodeDuel(seed, shots) + "&" + encodeRivalry(rivalry);
+  location.reload();
+});
+$("btnFinal").addEventListener("click", e => { e.stopPropagation(); shareTurn(true); });
+$("btnRematch").addEventListener("click", e => {
+  e.stopPropagation();
+  if (solo){ trackEvent("rematch"); startSolo(solo.key, pendingRivalry || rivalry); return; }
+  trackEvent("rematch");
+  location.hash = encodeRivalry(pendingRivalry || rivalry);
+  location.reload();
+});
+
+/* ---------- particles / floaters / snow ---------- */
+function spawnBurst(x, y, n, c1, c2){
+  for (let i = 0; i < n; i++){
+    const a = Math.random()*6.283, v = 40 + Math.random()*300;
+    particles.push({x, y, vx: Math.cos(a)*v, vy: Math.sin(a)*v - 60,
+      life: .5 + Math.random()*.7, t: 0, r: 1.5 + Math.random()*3.5,
+      c: Math.random() < .5 ? c1 : c2});
+  }
+}
+function spawnDebris(x, y, n, big){
+  for (let i = 0; i < n; i++){
+    const a = Math.random()*6.283, v = (big ? 100 : 65) + Math.random()*(big ? 360 : 260);
+    debris.push({
+      x, y, vx: Math.cos(a)*v, vy: Math.sin(a)*v - (big ? 130 : 85),
+      rot: Math.random()*6.283, vr: (Math.random()-0.5)*15,
+      life: .7 + Math.random()*.6, t: 0,
+      w: (big ? 4.5 : 3) + Math.random()*(big ? 7 : 5),
+      c: Math.random() < .6 ? "#EFF6FF" : "#8FD8FF"
+    });
+  }
+}
+function spawnDust(x, y, n){
+  for (let i = 0; i < n; i++){
+    dust.push({
+      x: x + (Math.random()-.5)*22, y: y - Math.random()*8,
+      vx: (Math.random()-.5)*46, vy: -18 - Math.random()*36,
+      r: 11 + Math.random()*24, life: 1.0 + Math.random()*.9, t: 0,
+      a0: .16 + Math.random()*.12
+    });
+  }
+}
+for (let i = 0; i < 60; i++) flakes.push({x: Math.random(), y: Math.random(), r: .6 + Math.random()*1.6, v: 12 + Math.random()*22});
+
+/* ---------- canvas / camera ---------- */
+let VW=0, VH=0, DPR=1, SC=1, OX=0, OY=0;
+let baseSC=1, baseOX=0, baseOY=0;
+function resize(){
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  VW = window.innerWidth; VH = window.innerHeight;
+  canvas.width = Math.round(VW*DPR); canvas.height = Math.round(VH*DPR);
+  baseSC = Math.min(VW / W, VH / H);
+  baseOX = (VW - W*baseSC)/2;
+  baseOY = (VH - H*baseSC)/2 + Math.min(0, (VH - H*baseSC)/2 * -0.25);
+  SC = baseSC; OX = baseOX; OY = baseOY;
+}
+window.addEventListener("resize", resize); resize();
+function sx(x){ return OX + x*SC; }
+function sy(y){ return OY + y*SC; }
+
+/* ---------- main loop ---------- */
+let lastT = performance.now();
+let gameClock = 0;
+function frame(now){
+  requestAnimationFrame(frame);
+  let realDt = (now - lastT)/1000; lastT = now;
+  if (realDt > 0.25) realDt = 0.25;
+  let dt = realDt;
+  if (slowmoT > 0){
+    dt = realDt * SLOWMO_FACTOR;
+    slowmoT = Math.max(0, slowmoT - realDt);
+  }
+  gameClock += dt;
+  if (playback) playbackTick(dt);
+  for (let i = particles.length-1; i >= 0; i--){
+    const p = particles[i]; p.t += dt;
+    if (p.t > p.life){ particles.splice(i,1); continue; }
+    p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 320*dt;
+  }
+  for (let i = floaters.length-1; i >= 0; i--){
+    const f = floaters[i]; f.t += dt; f.y -= 26*dt;
+    if (f.t > 1.4) floaters.splice(i,1);
+  }
+  for (let i = debris.length-1; i >= 0; i--){
+    const p = debris[i]; p.t += dt;
+    if (p.t > p.life){ debris.splice(i,1); continue; }
+    p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 340*dt; p.rot += p.vr*dt;
+  }
+  for (let i = dust.length-1; i >= 0; i--){
+    const p = dust[i]; p.t += dt;
+    if (p.t > p.life){ dust.splice(i,1); continue; }
+    p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= (1 - Math.min(1, dt*0.7));
+  }
+  for (let i = shockwaves.length-1; i >= 0; i--){
+    const s = shockwaves[i]; s.t += dt;
+    if (s.t > s.life) shockwaves.splice(i,1);
+  }
+  zoomPunch += (1 - zoomPunch) * Math.min(1, dt*15);
+  flashPunch = Math.max(0, flashPunch - dt*2.4);
+  const wnow = windFor(seed, playback ? playbackShotIdx : myTurnIdx);
+  for (const fl of flakes){
+    fl.y += fl.v/VH * dt * 1.2;
+    fl.x += wnow * 0.00035 * dt * 60;
+    if (fl.y > 1){ fl.y = -0.02; fl.x = Math.random(); }
+    if (fl.x > 1.02) fl.x = -0.02; if (fl.x < -0.02) fl.x = 1.02;
+  }
+  if (shake > 0) shake = Math.max(0, shake - dt*40);
+  updateCamera(dt);
+  render(gameClock);
+}
+requestAnimationFrame(frame);
+
+/* ---------- camera: keeps a high-arcing projectile from flying off the top of
+   the screen, by smoothly panning down (revealing more sky) just enough to
+   keep it in view, then easing back to the resting position once it's not
+   needed. Never affects hit-testing or physics -- purely a render-time shift. */
+/* ---------- camera: keeps a high-arcing projectile from flying off the top of
+   the screen. Works by treating the visible world as slightly taller than normal
+   (extending upward) whenever needed, and re-deriving SC/OX/OY from that taller
+   height -- so on a landscape screen where height is already the binding
+   constraint (zero pixels of slack to pan into), this actually zooms out rather
+   than trying to pan into room that doesn't exist. Eases back to the resting
+   view once no longer needed. Render-time only, never touches physics. */
+let camTopExtend = 0;
+function computeNeededTopExtend(){
+  if (!playback || !(mode === "flight" || mode === "replay")) return 0;
+  let minY = Infinity;
+  for (const pr of playback.rec.projs){
+    const local = playback.t - pr.startT;
+    if (local < 0) continue;
+    const idx = Math.floor(local / DT);
+    if (idx >= pr.pts.length) continue;
+    const pt = pr.pts[Math.min(idx, pr.pts.length-1)];
+    if (pt.y < minY) minY = pt.y;
+  }
+  if (minY === Infinity) return 0;
+  const marginWorld = 46 / baseSC; // ~46px of breathing room, in world units
+  return Math.max(0, -minY + marginWorld);
+}
+function updateCamera(dt){
+  const target = computeNeededTopExtend();
+  camTopExtend += (target - camTopExtend) * Math.min(1, dt*7);
+  if (Math.abs(camTopExtend) < 0.5) camTopExtend = 0;
+  const extend = Math.min(camTopExtend, H*1.4); // sanity cap, can't zoom out forever
+  if (extend <= 0){ SC = baseSC; OX = baseOX; OY = baseOY; return; }
+  const effectiveH = H + extend;
+  SC = Math.min(VW / W, VH / effectiveH);
+  OX = (VW - W*SC)/2;
+  const centerOY = (VH - effectiveH*SC)/2 + Math.min(0, (VH - effectiveH*SC)/2 * -0.25);
+  OY = centerOY + extend*SC;
+}
+
+function render(t){
+  const g = ctx2;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  let shx = 0, shy = 0;
+  const totalShake = shake + chargeShake;
+  if (totalShake > 0){ shx = (Math.random()-.5)*totalShake; shy = (Math.random()-.5)*totalShake; }
+  g.save(); g.translate(shx, shy);
+  if (zoomPunch !== 1){
+    g.translate(VW/2, VH/2); g.scale(zoomPunch, zoomPunch); g.translate(-VW/2, -VH/2);
+  }
+
+  /* sky */
+  const grad = g.createLinearGradient(0, 0, 0, VH);
+  grad.addColorStop(0, "#070B1E"); grad.addColorStop(.55, "#0D1530"); grad.addColorStop(1, "#131E42");
+  g.fillStyle = grad; g.fillRect(-30, -30, VW+60, VH+60);
+
+  drawAurora(g, t);
+
+  g.fillStyle = "rgba(239,246,255,.9)";
+  g.beginPath(); g.arc(VW*0.82, VH*0.14, 26, 0, 6.283); g.fill();
+  g.fillStyle = "#0D1530";
+  g.beginPath(); g.arc(VW*0.82 + 12, VH*0.14 - 6, 22, 0, 6.283); g.fill();
+
+  const groundArr = visGround || state.ground;
+  const mtnArr = (scratch || state).mtn;
+
+  /* terrain */
+  g.beginPath();
+  g.moveTo(sx(-40), sy(H+40));
+  g.lineTo(sx(-40), sy(groundAt(groundArr, 0)));
+  for (let i = 0; i < N; i++){
+    g.lineTo(sx(i/(N-1)*W), sy(groundArr[i]));
+  }
+  g.lineTo(sx(W+40), sy(groundAt(groundArr, W)));
+  g.lineTo(sx(W+40), sy(H+40));
+  g.closePath();
+  const tg = g.createLinearGradient(0, sy(120), 0, sy(H));
+  tg.addColorStop(0, "#DCE9F8"); tg.addColorStop(.28, "#B9D2EE");
+  tg.addColorStop(.7, "#5D7BB8"); tg.addColorStop(1, "#2A3C74");
+  g.fillStyle = tg; g.fill();
+  g.lineWidth = 2.5; g.strokeStyle = "rgba(239,246,255,.9)";
+  g.beginPath();
+  for (let i = 0; i < N; i++){
+    const X = sx(i/(N-1)*W), Y = sy(groundArr[i]);
+    i === 0 ? g.moveTo(X, Y) : g.lineTo(X, Y);
+  }
+  g.stroke();
+
+  /* rocky mountain — a separate gray mass sitting ON TOP of the (unchanged, white)
+     snow line. Its thickness at each x is the mountain formula's original
+     contribution there, independent of any craters dug into it since, so blowing
+     the rock away always reveals the same snow underneath rather than recoloring
+     the whole terrain. */
+  drawRockMountain(g, groundArr, mtnArr);
+
+  /* home flags + penguins */
+  drawHomeFlag(g, 0, groundArr); drawHomeFlag(g, 1, groundArr);
+  drawUnitsLayer(g, t);
+
+  if (mode === "aim") drawAim(g, t);
+
+  /* shockwave rings */
+  for (const sw of shockwaves){
+    const f = sw.t / sw.life;
+    const r = sw.maxR * (0.12 + f*0.92);
+    const fade = Math.max(0, 1 - f);
+    g.globalAlpha = fade * 0.6;
+    g.strokeStyle = "rgba(" + sw.color + "," + fade.toFixed(3) + ")";
+    g.lineWidth = (7 * fade + 1) * SC;
+    g.beginPath(); g.arc(sx(sw.x), sy(sw.y), r*SC, 0, 6.283); g.stroke();
+  }
+  g.globalAlpha = 1;
+
+  /* projectiles in playback */
+  if (playback){
+    for (const pr of playback.rec.projs){
+      const local = playback.t - pr.startT;
+      if (local < 0) continue;
+      const idx = Math.floor(local / DT);
+      if (idx >= pr.pts.length) continue;
+      const pt = pr.pts[Math.min(idx, pr.pts.length-1)];
+      g.strokeStyle = "rgba(239,246,255,.35)"; g.lineWidth = 2;
+      g.beginPath();
+      for (let k = Math.max(0, idx-16); k <= idx; k++){
+        const q = pr.pts[k];
+        k === Math.max(0, idx-16) ? g.moveTo(sx(q.x), sy(q.y)) : g.lineTo(sx(q.x), sy(q.y));
+      }
+      g.stroke();
+      const kPrev = Math.max(0, idx-1);
+      const heading = Math.atan2(pt.y - pr.pts[kPrev].y, pt.x - pr.pts[kPrev].x);
+      drawProjectile(g, pr.wk, sx(pt.x), sy(pt.y), t, local, heading);
+    }
+  }
+
+  for (const p of dust){
+    const f = Math.max(0, 1 - p.t/p.life);
+    g.globalAlpha = p.a0 * f;
+    g.fillStyle = "#EFF6FF";
+    g.beginPath();
+    g.arc(sx(p.x), sy(p.y), p.r*SC*(0.55 + (1-f)*0.85), 0, 6.283);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+
+  for (const p of particles){
+    g.globalAlpha = Math.max(0, 1 - p.t/p.life);
+    g.fillStyle = p.c;
+    g.beginPath(); g.arc(sx(p.x), sy(p.y), p.r*SC, 0, 6.283); g.fill();
+  }
+  g.globalAlpha = 1;
+
+  for (const p of debris){
+    const f = Math.max(0, 1 - p.t/p.life);
+    g.save();
+    g.translate(sx(p.x), sy(p.y));
+    g.rotate(p.rot);
+    g.globalAlpha = f;
+    g.fillStyle = p.c;
+    g.fillRect(-p.w*SC/2, -p.w*SC*0.35, p.w*SC, p.w*SC*0.7);
+    g.restore();
+  }
+  g.globalAlpha = 1;
+
+  for (const f of floaters){
+    g.globalAlpha = Math.max(0, 1 - f.t/1.4);
+    g.font = "700 " + (15*Math.min(1.6,SC*1.4)|0) + "px 'JetBrains Mono', monospace";
+    g.fillStyle = f.c; g.textAlign = "center";
+    g.fillText(f.txt, sx(f.x), sy(f.y));
+  }
+  g.globalAlpha = 1;
+
+  g.fillStyle = "rgba(239,246,255,.75)";
+  for (const fl of flakes){
+    g.globalAlpha = .3 + fl.r*.25;
+    g.beginPath(); g.arc(fl.x*VW, fl.y*VH, fl.r, 0, 6.283); g.fill();
+  }
+  g.globalAlpha = 1;
+
+  g.restore();
+
+  if (flashPunch > 0 && !reducedMotion){
+    g.globalAlpha = Math.min(0.5, flashPunch);
+    g.fillStyle = "#EFF6FF";
+    g.fillRect(0, 0, VW, VH);
+    g.globalAlpha = 1;
+  }
+}
+
+function drawAurora(g, t){
+  if (reducedMotion) t = 0;
+  g.save(); g.globalCompositeOperation = "lighter";
+  const bands = [
+    {c:"94,242,184", y:.13, a:.12, f:1.0},
+    {c:"157,123,255", y:.22, a:.08, f:0.7},
+  ];
+  for (const b of bands){
+    g.beginPath();
+    const baseY = VH*b.y;
+    g.moveTo(0, baseY);
+    for (let x = 0; x <= VW; x += 26){
+      g.lineTo(x, baseY + Math.sin(x*.006 + t*b.f)*24 + Math.sin(x*.013 - t*b.f*.7)*12);
+    }
+    g.lineTo(VW, baseY+110); g.lineTo(0, baseY+110); g.closePath();
+    const gr = g.createLinearGradient(0, baseY-40, 0, baseY+120);
+    gr.addColorStop(0, "rgba("+b.c+",0)");
+    gr.addColorStop(.35, "rgba("+b.c+","+b.a+")");
+    gr.addColorStop(1, "rgba("+b.c+",0)");
+    g.fillStyle = gr; g.fill();
+  }
+  g.restore();
+}
+
+function drawRockMountain(g, groundArr, mtnArr){
+  if (!mtnArr) return;
+  const runs = [];
+  let cur = null;
+  for (let i = 0; i < N; i++){
+    const wx = i/(N-1)*W;
+    const m = mtnArr[i];
+    if (m > 2.5){
+      const pt = {x: wx, topY: groundArr[i] - m, botY: groundArr[i]};
+      if (!cur){ cur = []; runs.push(cur); }
+      cur.push(pt);
+    } else {
+      cur = null;
+    }
+  }
+  for (const pts of runs){
+    if (pts.length < 2) continue;
+    let minY = Infinity, maxY = -Infinity;
+    for (const p of pts){ if (p.topY < minY) minY = p.topY; if (p.botY > maxY) maxY = p.botY; }
+    g.beginPath();
+    g.moveTo(sx(pts[0].x), sy(pts[0].topY));
+    for (let k = 1; k < pts.length; k++) g.lineTo(sx(pts[k].x), sy(pts[k].topY));
+    for (let k = pts.length - 1; k >= 0; k--) g.lineTo(sx(pts[k].x), sy(pts[k].botY));
+    g.closePath();
+    const rg = g.createLinearGradient(0, sy(minY), 0, sy(maxY));
+    rg.addColorStop(0, "#A3ABBC");
+    rg.addColorStop(0.35, "#6B7086");
+    rg.addColorStop(0.72, "#454859");
+    rg.addColorStop(1, "#282A36");
+    g.fillStyle = rg; g.fill();
+    /* bright icy edge tracing the jagged ridge line — exactly the collision surface */
+    g.strokeStyle = "rgba(222,230,242,.72)"; g.lineWidth = 1.8;
+    g.beginPath();
+    g.moveTo(sx(pts[0].x), sy(pts[0].topY));
+    for (let k = 1; k < pts.length; k++) g.lineTo(sx(pts[k].x), sy(pts[k].topY));
+    g.stroke();
+    /* strata texture beneath the jagged crust */
+    g.strokeStyle = "rgba(24,26,35,.32)"; g.lineWidth = 1.1;
+    for (const frac of [0.4, 0.72]){
+      g.beginPath();
+      let started = false;
+      for (const p of pts){
+        const yy = p.topY + (p.botY - p.topY)*frac;
+        const X = sx(p.x), Y = sy(yy);
+        if (!started){ g.moveTo(X, Y); started = true; } else g.lineTo(X, Y);
+      }
+      g.stroke();
+    }
+  }
+}
+function drawHomeFlag(g, side, groundArr){
+  const S = SIDE[side];
+  const hx = HOME_X[side];
+  const gy = groundAt(groundArr, hx);
+  const X = sx(hx), baseY = sy(gy), topY = sy(gy) - 34*SC;
+  g.strokeStyle = "#1B2340"; g.lineWidth = Math.max(1, 3*SC);
+  g.beginPath(); g.moveTo(X, baseY); g.lineTo(X, topY); g.stroke();
+  g.fillStyle = S.color;
+  g.beginPath();
+  g.moveTo(X, topY);
+  g.lineTo(X + 18*SC, topY + 7*SC);
+  g.lineTo(X, topY + 14*SC);
+  g.closePath(); g.fill();
+}
+
+function drawPenguin(g, u, side, t, isActive, noHp){
+  const S = SIDE[side];
+  const X = sx(u.x), Y = sy(u.y);
+  const r = UNIT_R * SC;
+  const facing = side === 0 ? 1 : -1;
+  const alive = u.alive !== false && u.hp > 0;
+  g.save();
+  if (!alive){
+    g.globalAlpha = 0.5;
+    g.translate(X, Y); g.rotate(facing * 1.4); g.translate(-X, -Y);
+  }
+  const bob = alive && !reducedMotion ? Math.sin(t*2.4 + u.x*0.05)*r*0.05 : 0;
+  const cy = Y + bob;
+  g.fillStyle = "#1B2340";
+  g.beginPath(); g.ellipse(X, cy, r*0.78, r*1.05, 0, 0, 6.283); g.fill();
+  g.fillStyle = "#EFF6FF";
+  g.beginPath(); g.ellipse(X, cy + r*0.2, r*0.5, r*0.72, 0, 0, 6.283); g.fill();
+  g.fillStyle = S.color;
+  g.fillRect(X - r*0.62, cy - r*0.3, r*1.24, r*0.3);
+  g.fillStyle = "#FFC46B";
+  g.beginPath();
+  g.moveTo(X + facing*r*0.5, cy - r*0.06);
+  g.lineTo(X + facing*r*0.95, cy + r*0.02);
+  g.lineTo(X + facing*r*0.5, cy + r*0.16);
+  g.closePath(); g.fill();
+  g.fillStyle = "#070B1E";
+  g.beginPath(); g.arc(X + facing*r*0.3, cy - r*0.42, r*0.13, 0, 6.283); g.fill();
+  g.fillStyle = "#FFC46B";
+  g.beginPath(); g.ellipse(X - r*0.32, cy + r*0.95, r*0.26, r*0.14, 0, 0, 6.283); g.fill();
+  g.beginPath(); g.ellipse(X + r*0.32, cy + r*0.95, r*0.26, r*0.14, 0, 0, 6.283); g.fill();
+  g.restore();
+  if (isActive && alive){
+    g.save();
+    g.globalAlpha = 0.5 + 0.3*Math.sin(t*4);
+    g.strokeStyle = S.color; g.lineWidth = 2;
+    g.beginPath(); g.arc(X, Y, r*1.55, 0, 6.283); g.stroke();
+    g.restore();
+  }
+  /* health above each penguin: bar + number, so the goal is readable at a glance */
+  if (alive && !noHp && mode !== "title"){
+    const hp = Math.max(0, Math.round(u.hp)), frac = Math.min(1, hp / UNIT_HP_MAX);
+    const bw = Math.max(26, r*2.2), bh = Math.max(4, r*0.26);
+    const bx = X - bw/2, by = Y - r*1.55 - Math.max(9, r*0.7) - bh;
+    g.save();
+    g.fillStyle = "rgba(7,11,30,.75)";
+    g.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+    g.fillStyle = frac > 0.5 ? S.color : frac > 0.25 ? "#FFC46B" : "#FF6B6B";
+    g.fillRect(bx, by, bw * frac, bh);
+    g.font = "700 " + Math.max(10, Math.round(r*0.62)) + "px 'JetBrains Mono', monospace";
+    g.textAlign = "center"; g.textBaseline = "bottom";
+    g.fillStyle = "#EFF6FF";
+    g.fillText(String(hp), X, by - 2);
+    g.restore();
+  }
+}
+
+function drawUnitsLayer(g, t){
+  const src = playback ? scratch.units : state.units;
+  const flyingKeys = {};
+  for (const f of flying) flyingKeys[f.side+"_"+f.idx] = true;
+  const preview = (mode === "aim" && pendingMove) ? walkPreview() : null;
+  let walkOverride = null;
+  if (playback && playback.rec.moveWalk){
+    const mw = playback.rec.moveWalk;
+    if (playback.skipWalkAnim){
+      // already watched this happen live while aiming -- show the resting
+      // position immediately, no replay of the walk itself
+      const fp = playback.rec.moveFallPath;
+      walkOverride = fp ? fp[fp.length-1] : mw[mw.length-1];
+    } else {
+    const tw = Math.max(0, playback.t); // clamp preroll (-0.35..0) to the walk's start position, no snap
+    if (tw < playback.walkDur){
+      const frac = playback.walkDur > 0 ? tw / playback.walkDur : 1;
+      const idx = Math.min(mw.length-1, Math.floor(frac * (mw.length-1)));
+      walkOverride = mw[idx];
+    } else if (playback.rec.moveFallPath){
+      const fp = playback.rec.moveFallPath;
+      const fallLocal = tw - playback.walkDur;
+      const idx = Math.min(fp.length-1, Math.max(0, Math.floor(fallLocal / DT)));
+      walkOverride = fp[idx];
+    } else {
+      walkOverride = mw[mw.length-1];
+    }
+    }
+  }
+  for (let s = 0; s < 2; s++){
+    for (let i = 0; i < src[s].length; i++){
+      if (flyingKeys[s+"_"+i]) continue;
+      const isActive = (mode === "aim" && s === mySide && i === myUnitIdx);
+      let unitToShow = src[s][i];
+      if (isActive && preview){
+        unitToShow = Object.assign({}, unitToShow, {x: preview.x, y: preview.y});
+      } else if (walkOverride && playback && s === playback.shooterSide && i === playback.shooterUnitIdx){
+        unitToShow = Object.assign({}, unitToShow, {x: walkOverride.x, y: walkOverride.y});
+      }
+      drawPenguin(g, unitToShow, s, t, isActive);
+    }
+  }
+  const pbT = playback ? playback.t : 0;
+  for (const f of flying){
+    const localT = pbT - f.startT;
+    if (localT < 0) continue;
+    const idx = Math.min(f.path.length-1, Math.floor(localT/DT));
+    const pt = f.path[idx];
+    drawPenguin(g, {x: pt.x, y: pt.y, hp: 1, alive: true}, f.side, t, false, true);
+  }
+}
+
+function drawProjectile(g, wk, x, y, t, localT, heading){
+  g.save();
+  if (wk === "s" || wk === "b"){
+    g.fillStyle = "#EFF6FF"; g.shadowColor = "#8FD8FF"; g.shadowBlur = 10;
+    g.beginPath(); g.arc(x, y, WEAPONS[wk].pr*SC, 0, 6.283); g.fill();
+  } else if (wk === "i"){
+    g.translate(x, y); g.rotate(t*4);
+    const r = WEAPONS.i.pr*SC;
+    g.fillStyle = "#8FD8FF"; g.shadowColor = "#8FD8FF"; g.shadowBlur = 14;
+    g.fillRect(-r, -r, r*2, r*2);
+    g.fillStyle = "rgba(239,246,255,.7)"; g.fillRect(-r*.5, -r*.5, r, r);
+  } else if (wk === "c"){
+    g.fillStyle = "#FFC46B"; g.shadowColor = "#FFC46B"; g.shadowBlur = 12;
+    g.beginPath(); g.arc(x, y, WEAPONS.c.pr*SC, 0, 6.283); g.fill();
+    g.fillStyle = "#EFF6FF";
+    g.beginPath(); g.arc(x, y, WEAPONS.c.pr*SC*.45, 0, 6.283); g.fill();
+  } else if (wk === "d"){
+    g.translate(x, y); g.rotate(t*9);
+    const r = WEAPONS.d.pr*SC*1.6;
+    g.fillStyle = "#8FD8FF"; g.shadowColor = "#8FD8FF"; g.shadowBlur = 12;
+    g.beginPath(); g.moveTo(0, -r); g.lineTo(r*.5, r*.6); g.lineTo(-r*.5, r*.6);
+    g.closePath(); g.fill();
+  } else if (wk === "g"){
+    const remain = Math.max(0, GRENADE_FUSE - (localT || 0));
+    const urgency = 1 - Math.min(1, remain / GRENADE_FUSE);
+    const r = WEAPONS.g.pr*SC;
+    g.fillStyle = "#16224A"; g.shadowColor = "#8FD8FF"; g.shadowBlur = 8;
+    g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+    g.shadowBlur = 0;
+    g.strokeStyle = "rgba(143,216,255,.55)"; g.lineWidth = 1.4;
+    g.beginPath(); g.arc(x, y, r*0.66, 0, 6.283); g.stroke();
+    const pulse = 0.5 + 0.5*Math.sin(t * (7 + urgency*22));
+    g.fillStyle = pulse > 0.4 ? "#FFC46B" : "#FF7A6B";
+    g.shadowColor = "#FFC46B"; g.shadowBlur = 6 + urgency*6;
+    g.beginPath(); g.arc(x, y - r*1.35, (1.6 + urgency*2.4)*SC, 0, 6.283); g.fill();
+  } else if (wk === "v"){
+    g.translate(x, y); g.rotate(t*3);
+    const r = WEAPONS.v.pr*SC;
+    g.fillStyle = "#C9DFF5"; g.shadowColor = "#8FD8FF"; g.shadowBlur = 10;
+    g.beginPath();
+    for (let k = 0; k < 7; k++){
+      const ang = k/7*6.283, rr = r*(0.75 + 0.25*Math.sin(k*2.1));
+      const px = Math.cos(ang)*rr, py = Math.sin(ang)*rr;
+      k === 0 ? g.moveTo(px, py) : g.lineTo(px, py);
+    }
+    g.closePath(); g.fill();
+    g.fillStyle = "rgba(239,246,255,.55)";
+    g.beginPath(); g.arc(-r*0.2, -r*0.2, r*0.35, 0, 6.283); g.fill();
+  } else if (wk === "m"){
+    g.translate(x, y); g.rotate(heading || 0);
+    const r = WEAPONS.m.pr*SC;
+    // thruster flame, flickering, pointing backward
+    const flick = 0.7 + 0.3*Math.sin(t*38);
+    g.fillStyle = "#FFC46B"; g.shadowColor = "#FF7A6B"; g.shadowBlur = 10;
+    g.beginPath();
+    g.moveTo(-r*1.7, 0);
+    g.lineTo(-r*3.2*flick, r*0.55);
+    g.lineTo(-r*3.2*flick, -r*0.55);
+    g.closePath(); g.fill();
+    // sleek body, nose forward along heading
+    g.shadowColor = "#9D7BFF"; g.shadowBlur = 8;
+    g.fillStyle = "#EFF6FF";
+    g.beginPath();
+    g.moveTo(r*2.1, 0);
+    g.lineTo(r*0.1, -r*0.72);
+    g.lineTo(-r*1.7, -r*0.5);
+    g.lineTo(-r*1.7, r*0.5);
+    g.lineTo(r*0.1, r*0.72);
+    g.closePath(); g.fill();
+    g.fillStyle = "#9D7BFF";
+    g.fillRect(-r*1.9, -r*0.18, r*0.6, r*0.36);
+  }
+  g.restore();
+}
+
+function drawAim(g, t){
+  const o = aimFrom();
+  const ox = sx(o.x), oy = sy(o.y);
+  g.fillStyle = SIDE[mySide].color; g.globalAlpha = .5 + .3*Math.sin(t*4);
+  g.beginPath(); g.arc(ox, oy, 5*SC, 0, 6.283); g.fill();
+  g.globalAlpha = 1;
+  if (!drag) return;
+  const shot = dragToShot();
+  if (shot.p <= 4) return;
+  g.strokeStyle = "rgba(239,246,255,.35)"; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(ox, oy);
+  g.lineTo(ox + (drag.cx - drag.sx), oy + (drag.cy - drag.sy));
+  g.stroke();
+  const a = shot.a10/10 * Math.PI/180;
+  const v0 = 150 + shot.p*4.5;
+  let px = o.x, py = o.y;
+  let vx = Math.cos(a)*v0, vy = -Math.sin(a)*v0;
+  const wind = windFor(seed, myTurnIdx) * WEAPONS[shot.w].windF;
+  g.fillStyle = SIDE[mySide].color;
+  for (let i = 0; i < 58; i++){
+    vx += wind * 0.10 * DT * 10; vy += G*DT;
+    px += vx*DT; py += vy*DT;
+    if (i % 5 === 0){
+      g.globalAlpha = 1 - i/70;
+      g.beginPath(); g.arc(sx(px), sy(py), 2.4*SC, 0, 6.283); g.fill();
+    }
+    if (py >= effectiveGroundAt(state, px)) break;
+  }
+  g.globalAlpha = 1;
+  g.font = "700 " + (13*Math.min(1.5, SC*1.4)|0) + "px 'JetBrains Mono', monospace";
+  g.fillStyle = "#EFF6FF"; g.textAlign = "center";
+  g.fillText(shot.p + "%  ·  " + Math.round(shot.a10/10) + "°", ox, oy - 26*SC);
+}
+
+/* ---------- in-app-browser detection (Messenger/Instagram/Facebook webviews
+   are known to intercept touch-drag gestures for their own chrome, even when
+   the page asks them not to — the reliable fix is their own "Open in Browser"
+   menu, so we just point people at it once per device) ---------- */
+function isProblematicIAB(){
+  const ua = navigator.userAgent || "";
+  return /FBAN|FBAV|FB_IAB|Instagram|Messenger/i.test(ua);
+}
+function initIABBanner(){
+  if (!isProblematicIAB()) return;
+  if (store.get("sf_iab_dismissed") === "1") return;
+  document.getElementById("iabBanner").classList.add("on");
+}
+document.getElementById("iabDismiss").addEventListener("click", e => {
+  e.stopPropagation();
+  store.set("sf_iab_dismissed", "1");
+  document.getElementById("iabBanner").classList.remove("on");
+});
+
+/* ---------- PWA: installable + works offline once loaded once ---------- */
+if ("serviceWorker" in navigator && !PORTAL){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+
+/* ---------- Google Analytics (GA4) — consent-gated ----------
+   Replace GA_MEASUREMENT_ID with your real ID (Admin → Data Streams → your
+   stream → Measurement ID, format G-XXXXXXXXXX). The script only loads —
+   and no event ever fires — after the visitor taps "OK" on the banner
+   below. Required for GDPR compliance with an EU/Nordic audience: GA sets
+   a cookie, so it needs consent first, not just a mention in a footer. */
+const GA_MEASUREMENT_ID = "G-5GCL9SNP1K";
+let gaLoaded = false;
+window.dataLayer = window.dataLayer || [];
+function gtag(){ dataLayer.push(arguments); }
+function loadGA(){
+  if (gaLoaded || GA_MEASUREMENT_ID.indexOf("XXXX") !== -1) return;
+  gaLoaded = true;
+  const s = document.createElement("script");
+  s.async = true;
+  s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_MEASUREMENT_ID;
+  document.head.appendChild(s);
+  gtag("js", new Date());
+  gtag("config", GA_MEASUREMENT_ID, {anonymize_ip: true});
+}
+function initConsentBanner(){
+  const choice = store.get("sf_ga_consent");
+  if (choice === "accepted"){ loadGA(); return; }
+  if (choice === "declined") return;
+  document.getElementById("gaBanner").classList.add("on");
+}
+document.getElementById("gaAccept").addEventListener("click", e => {
+  e.stopPropagation();
+  store.set("sf_ga_consent", "accepted");
+  document.getElementById("gaBanner").classList.remove("on");
+  loadGA();
+});
+document.getElementById("gaDecline").addEventListener("click", e => {
+  e.stopPropagation();
+  store.set("sf_ga_consent", "declined");
+  document.getElementById("gaBanner").classList.remove("on");
+});
+
+/* Called at the funnel points that actually answer "is anyone playing, and
+   how": a match starting, a shot being fired (with which weapon — this is
+   your "how do people play" signal), a match finishing (with length and
+   outcome), and rematch. Everything else is noise. */
+function trackEvent(name, params){
+  if (gaLoaded && window.gtag) gtag("event", name, params || {});
+  if (name === "match_started" || name === "solo_start") CG.start();
+  if (name === "match_finished"){
+    CG.stop();
+    if (params && params.outcome === "win") CG.happy();
+    CG.midgame(() => AudioFX.suspend(), () => AudioFX.resume());
+  }
+}
+
+/* ---------- solo: play the bot ----------
+   The bot searches its own shots with the real deterministic sim (coarse grid,
+   then a local refine) and adds aim error by difficulty. It never walks. */
+const BOTS = {
+  r: {key:"r", name:"The Rookie", ang:6.5, pow:8,   blunder:0.22, weapons:["s"]},
+  p: {key:"p", name:"The Pro",    ang:2.4, pow:3.2, blunder:0.06, weapons:["s","i","g","d"]},
+  l: {key:"l", name:"The Legend", ang:0.9, pow:1.3, blunder:0,    weapons:["s","i","g","d","c","m","v"]},
+};
+let solo = null;
+function cloneState(s){
+  return {seed:s.seed, ground:s.ground.slice(), mtn:s.mtn.slice(), peakH:s.peakH, peakW:s.peakW,
+    units:s.units.map(side => side.map(u => Object.assign({}, u))), over:s.over, winner:s.winner};
+}
+function botAmmoLeft(w){
+  if (w === "s") return Infinity;
+  let used = 0;
+  for (let i = 1; i < shots.length; i += 2) if (shots[i].w === w) used++;
+  return WEAPONS[w].ammo - used;
+}
+function botScore(shot, idx){
+  const st = cloneState(state);
+  simulateShot(st, shot, idx);
+  const me = 1, foe = 0;
+  let sc = (sideHpTotal(state.units, foe) - sideHpTotal(st.units, foe))
+         - 1.6 * (sideHpTotal(state.units, me) - sideHpTotal(st.units, me));
+  sc += 22 * (state.units[foe].filter(unitAlive).length - st.units[foe].filter(unitAlive).length);
+  if (st.over){ sc += st.winner === me ? 1000 : -1000; }
+  if (shot.w !== "s") sc -= 6;                 // save special ammo unless it clearly pays
+  return sc;
+}
+function gauss(){ return (Math.random() + Math.random() + Math.random() - 1.5) / 0.5; }
+function botChooseShot(done){
+  const idx = shots.length, cfg = solo;
+  const units = [0, 1].filter(i => unitAlive(state.units[1][i]));
+  const weapons = cfg.weapons.filter(w => botAmmoLeft(w) > 0);
+  const cands = [];
+  for (const u of units) for (const w of weapons)
+    for (let deg = 92; deg <= 176; deg += 6) for (let p = 26; p <= 100; p += 8)
+      cands.push({w, a10: deg*10, p, u, mv: 0});
+  let best = cands[0], bestS = -Infinity, i = 0;
+  (function chunk(){
+    const t0 = performance.now();
+    while (i < cands.length && performance.now() - t0 < 14){
+      const c = cands[i++], sc = botScore(c, idx);
+      if (sc > bestS){ bestS = sc; best = c; }
+    }
+    if (i < cands.length){ setTimeout(chunk, 0); return; }
+    for (let da = -5; da <= 5; da++) for (let dp = -6; dp <= 6; dp += 2){
+      const c = Object.assign({}, best, {a10: Math.max(0, Math.min(3599, best.a10 + da*10)),
+                                         p: Math.max(5, Math.min(100, best.p + dp))});
+      const sc = botScore(c, idx);
+      if (sc > bestS){ bestS = sc; best = c; }
+    }
+    const miss = Math.random() < cfg.blunder ? 3 : 1;
+    const shot = Object.assign({}, best, {
+      a10: Math.max(0, Math.min(3599, Math.round(best.a10 + gauss()*cfg.ang*10*miss))),
+      p: Math.max(5, Math.min(100, Math.round(best.p + gauss()*cfg.pow*miss))),
+    });
+    done(shot);
+  })();
+}
+function botTurn(){
+  mode = "botturn";
+  setBanner(solo.name + " is aiming…", SIDE[1].color);
+  const t0 = performance.now();
+  botChooseShot(shot => {
+    const wait = Math.max(0, 900 - (performance.now() - t0));
+    setTimeout(() => {
+      shots.push(shot);
+      startPlayback(shots.length - 1, shot, false);
+    }, wait);
+  });
+}
+/* ---------- progression: beat a bot to unlock the next ---------- */
+const BOT_ORDER = ["r", "p", "l"];
+function botBeaten(k){ return store.get("sf_beat_" + k) === "1"; }
+function botUnlocked(k){ const i = BOT_ORDER.indexOf(k); return i <= 0 || botBeaten(BOT_ORDER[i-1]); }
+function refreshBotButtons(){
+  document.querySelectorAll("[data-bot]").forEach(b => {
+    const k = b.dataset.bot, open = botUnlocked(k);
+    b.classList.toggle("locked", !open);
+    b.innerHTML = BOTS[k].name + (botBeaten(k) ? '<span class="star">★</span>' : open ? "" : '<span class="lock">🔒</span>');
+  });
+  const ul = $("unlockLine");
+  if (ul){
+    ul.textContent = store.get("sf_solo_done") !== "1" ? "Your first match unlocks 6 special weapons"
+      : !botBeaten("r") ? "Beat The Rookie to unlock The Pro"
+      : !botBeaten("p") ? "Beat The Pro to unlock The Legend"
+      : !botBeaten("l") ? "Only The Legend left — beat all three"
+      : "★ All rivals beaten — keep your streak going";
+  }
+  // highlight the hardest unlocked rival you haven't beaten yet
+  const next = BOT_ORDER.find(k => botUnlocked(k) && !botBeaten(k)) || "l";
+  document.querySelectorAll("[data-bot]").forEach(b => b.classList.toggle("primary", b.dataset.bot === next));
+}
+function nextBotAfter(k){ const i = BOT_ORDER.indexOf(k); return i >= 0 && i < BOT_ORDER.length - 1 ? BOT_ORDER[i+1] : null; }
+/* beginner: the very first solo match is snowball-only, no walking or unit switching */
+function isBeginnerMatch(){ return !!solo && solo.key === "r" && store.get("sf_solo_done") !== "1"; }
+function startSolo(key, riv){
+  if (!botUnlocked(key)){
+    const prev = BOT_ORDER[BOT_ORDER.indexOf(key) - 1];
+    toast("Beat " + BOTS[prev].name + " to unlock " + BOTS[key].name);
+    buzz(8); return;
+  }
+  $("btnNextBot").style.display = "none";
+  solo = BOTS[key];
+  seed = (Math.random()*4294967296) >>> 0;
+  shots = []; state = newDuel(seed);
+  myTurnIdx = 0; mySide = 0; pendingShot = null; playback = null;
+  rivalry = riv ? riv.slice() : [0, 0]; pendingRivalry = null;
+  history.replaceState(null, "", location.pathname + location.search);
+  overOv.classList.add("hidden");
+  updateHpBars(state.units);
+  const beginner = isBeginnerMatch();
+  document.body.classList.toggle("beginner", beginner);
+  selWeapon = "s"; document.querySelectorAll(".wpn").forEach(el => el.classList.toggle("sel", el.dataset.w === "s"));
+  aimHint.textContent = beginner ? "Pull back away from Violet · release to throw" : "Drag anywhere to aim · Release to fire";
+  trackEvent("solo_start", {bot: key});
+  startAim();
+  setBanner("Your turn · vs " + solo.name, SIDE[0].color);
+  if (!beginner && store.get("sf_solo_done") === "1" && store.get("sf_intro2") !== "1"){
+    store.set("sf_intro2", "1");
+    setTimeout(() => toast("New: special weapons · walk with ◀ ▶ · tap a penguin (or 🐧) to switch"), 600);
+  }
+}
+$("btnNextBot").addEventListener("click", e => {
+  e.stopPropagation(); AudioFX.unlock();
+  const k = $("btnNextBot").dataset.next; if (k) startSolo(k, [0, 0]);
+});
+$("btnFriend").addEventListener("click", e => {
+  e.stopPropagation(); AudioFX.unlock();
+  solo = null; document.body.classList.remove("beginner");
+  aimHint.textContent = "Drag anywhere to aim · Release to fire";
+  startAim();
+});
+refreshBotButtons();
+document.querySelectorAll("[data-bot]").forEach(b => b.addEventListener("click", e => {
+  e.stopPropagation(); AudioFX.unlock(); startSolo(b.dataset.bot, rivalry);
+}));
+
+/* ---------- boot ---------- */
+/* HOUSE AD (#adHandoff / #adOver): currently a self-promo for Listmory,
+   filling the slot until there's a real advertiser. To swap it for AdSense
+   later: replace the two <a class="houseAd"> blocks with <ins class="adsbygoogle">
+   tags (real ca-pub- ID + ad-slot values from the AdSense dashboard), then call
+   (adsbygoogle = window.adsbygoogle || []).push({}) once per slot after the
+   adsbygoogle script tag loads. */
+[$("adHandoff"), $("adOver")].forEach(el => {
+  el.addEventListener("click", () => trackEvent("house_ad_click", {slot: el.id}));
+});
+initFromURL();
+initIABBanner();
+if (PORTAL){
+  document.querySelectorAll(".houseAd").forEach(el => el.style.display = "none");
+  const tg = document.querySelector("#titleOv .tag"); if (tg) tg.textContent = "Penguin artillery · beat the bot or duel a friend";
+  const hs = document.querySelector("#handoffOv .sub");
+  if (hs) hs.textContent = "The link is the game. Your rival opens it, watches your shot land, and fires back.";
+  const st = $("titleSteps");
+  if (st) st.innerHTML = '<div class="step"><span class="n">1</span>Drag back to aim, release to throw</div>'
+    + '<div class="step"><span class="n">2</span>Mind the wind and the mountain</div>'
+    + '<div class="step"><span class="n">3</span>Bury their whole team to win</div>';
+  loadCGSDK().then(() => CG.init()).then(() => {
+    if (!CG.ready) return;
+    const t = $("btnTestSelf"); if (t) t.style.display = "none";
+    career = loadCareer();                       // re-read from CrazyGames save data
+    refreshBotButtons();
+    if (mode === "title" && CG.inviteParam("d")) initFromURL();   // opened from an invite link
+  });
+} else {
+  initConsentBanner();
+}
+</script>
+</body>
+</html>

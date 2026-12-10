@@ -2,16 +2,19 @@
 
 Free online games. Live at **https://skerryarcade.com**
 
-The portal is a small static site. The games are not copied into this repo: on every deploy the
-workflow pulls the latest version of each game from its own repo and places it under `/play/<game>/`.
-Keep working on the games in their own repos as before.
+The portal is a small static site. Most games live in this repo under `games/<game>/`.
+Two games still live in repos of their own: on every deploy the workflow pulls their latest version
+and places it under `/play/<game>/`.
 
 | Game | Repo | Page | Game file |
 |---|---|---|---|
 | Ember Vigil | EmberVigil | /ember-vigil/ | /play/ember-vigil/index.html |
-| Snowfeud | Snowfeud | /snowfeud/ | /play/snowfeud/play.html |
-| GolfFeud | Golfrundan | /golffeud/ | /play/golffeud/play.html |
 | Ålandsflyg | alandsflyg | /alandsflyg/ | /play/alandsflyg/index.html |
+
+Snowfeud and GolfFeud used to have repos and domains of their own (snowfeud.com, golffeud.com). They now live
+in `games/snowfeud/` and `games/golffeud/` and only on the portal. Their duel links point to the game page
+(`/snowfeud/#d=...`, `/golffeud/#g=...`), and the page starts the game with the match from the link
+(`"deepLink": true` in `games.json`).
 
 ## Files
 
@@ -22,24 +25,19 @@ Keep working on the games in their own repos as before.
 | `build.py` | Builds the pages into `dist/` (no dependencies, plain Python 3) |
 | `src/style.css`, `src/app.js` | Design and site script (search, random game, continue playing, player, consent) |
 | `assets/` | Covers per game (`covers/<game>.webp` 1280×720, `-sm.webp` 640×360, `-sq.webp` 256×256, `-og.jpg` 1200×630) and icons |
-| `tools/strip_ga.py` | Removes GolfFeud's own analytics tag from the portal copy |
 | `.github/workflows/deploy.yml` | Pulls the games, builds and publishes to GitHub Pages |
 
 ## One-time setup
 
 1. **Pages**: Settings → Pages → Build and deployment → Source: **GitHub Actions**.
-2. **Token for the private game repos** (Snowfeud and Golfrundan):
-   GitHub → Settings (your profile) → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.
-   Repository access: *Only select repositories* → Snowfeud and Golfrundan. Permissions: **Contents: Read-only**. Expiration: up to 1 year.
-   Copy the token, then in this repo: Settings → Secrets and variables → Actions → New repository secret, name `GAMES_TOKEN`.
-3. **Domain**: Settings → Pages → Custom domain `skerryarcade.com`, then tick *Enforce HTTPS* once the certificate is ready.
+2. **Domain**: Settings → Pages → Custom domain `skerryarcade.com`, then tick *Enforce HTTPS* once the certificate is ready.
    At the domain registrar, add four `A` records for `@` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
    and a `CNAME` record for `www` → `tommykalmer.github.io`.
-4. Actions → **Build and deploy** → Run workflow.
+3. Actions → **Build and deploy** → Run workflow.
 
 ## Updating
 
-- Game changes: push to the game's own repo. The portal picks it up within three hours, or right away with *Run workflow*.
+- Game changes: edit the game in `games/<game>/`. For Ember Vigil and Ålandsflyg, push to the game's own repo. The portal picks it up within three hours, or right away with *Run workflow*.
 - Text changes: edit `games.json`.
 - New game: add it to `games.json` (with `categories`, `added` and optionally `featured`), add the four covers to `assets/covers/`, and add a checkout step for its repo in the workflow. Optional `preview`: a short muted mp4 that plays when the tile is hovered.
 
