@@ -1471,5 +1471,76 @@
     ],
     "added": "2027-01-01",
     "featured": 0
+  },
+  {
+    "slug": "ferry-shift",
+    "title": "Ferry Shift",
+    "source": "local",
+    "entry": "index.html",
+    "accent": "#5FD4F2",
+    "tagline": "3D ferry simulator. Engines, rudder, bow thruster and a pier to kiss, not hit.",
+    "summary": "A 3D ferry docking simulator. Bring three ferries alongside with twin engines, rudder, bow and stern thrusters, in calm water, current and a night gale. Race a rival ferry or a friend on the same phone.",
+    "about": [
+      "A ferry weighs thousands of tons and has no brakes. Ferry Shift is about the last few hundred metres: taking the speed off in time, walking the ship sideways with the thrusters and letting her settle against the fenders so gently nobody spills their coffee.",
+      "Start with the joystick, where the computer works engines and thrusters for you. Then take the full bridge: two engine levers, rudder, bow thruster and stern thruster. Pale outlines on the water show where the ship will be in 10, 20, 30 and 40 seconds.",
+      "Ease a small road ferry into its slip, push ninety metres of ship sideways to the pier, run out to an island, take the strait with a current across, swing a 168-metre cruise ferry round and back her into berth, and hold her against a gale at night.",
+      "Watch from outside or above, stand on the bridge, or walk out on the bridge wing and look down along the hull like a real captain. In the dock-off you race a rival to the other side of the pier, or pass the phone. Free sailing opens the whole archipelago with three ships and five berths."
+    ],
+    "features": [
+      "Ship handling with momentum, wind, current and thruster wash",
+      "Joystick mode or the full bridge with separate levers",
+      "Bridge, bridge wing, outside and overhead views, with a sea chart",
+      "Dock-off against the computer or a friend on the same phone"
+    ],
+    "controls": [
+      [
+        "Joystick mode",
+        "WASD moves the ship, Q and E turn her",
+        "Left stick moves, right wheel turns"
+      ],
+      [
+        "Engines",
+        "W and S, or U/J and I/K for one each. Space stops",
+        "Two levers that stay where you put them"
+      ],
+      [
+        "Steering",
+        "A and D rudder, Q and E bow thruster, Z and C stern thruster",
+        "Sliders for bow, stern, both and rudder"
+      ],
+      [
+        "View",
+        "V changes view, drag to look, wheel to zoom",
+        "Eye button, drag and pinch"
+      ],
+      [
+        "Pause",
+        "P or Esc. H is the horn. Gamepads work too",
+        "Pause button"
+      ]
+    ],
+    "facts": {
+      "Genre": "Ship simulator",
+      "Modes": "Timed jobs, dock-off, free sailing",
+      "Players": "1, or 2 on the same phone",
+      "Progress": "Stars, best times and hull colours saved in this browser"
+    },
+    "keywords": "ferry simulator, ship docking game, boat docking simulator, ship simulator online, cruise ship game, boat parking game, ferry game 3d",
+    "touchOrientation": "landscape",
+    "categories": [
+      "simulation",
+      "two-player",
+      "casual"
+    ],
+    "tags": [
+      "Ferry",
+      "Ship",
+      "Simulator",
+      "3D",
+      "Docking",
+      "2 Player"
+    ],
+    "added": "2027-01-01",
+    "featured": 0
   }
 ]
