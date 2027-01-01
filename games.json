@@ -1329,5 +1329,76 @@
     ],
     "added": "2027-01-01",
     "featured": 0
+  },
+  {
+    "slug": "fork-shift",
+    "title": "Fork Shift",
+    "source": "local",
+    "entry": "index.html",
+    "accent": "#FFC933",
+    "tagline": "3D forklift simulator. Line up the forks, stack the racks, load the trailer.",
+    "summary": "A 3D forklift simulator in a working warehouse. Steer with the rear wheels, slide the forks into the pallet, stack racks three levels high, load a tight trailer and race a rival driver or a friend on the same phone.",
+    "about": [
+      "Anyone can drive a forklift. Putting a pallet on the top shelf without touching anything is another matter. Fork Shift puts you in a counterbalance truck that steers with the rear wheels, so the tail swings out just like on the real thing.",
+      "Line the forks up with the gaps in the pallet, drive all the way in and lift. Laser lines turn green when you're straight, the hoist stops by itself at shelf height, and the forks slide sideways when you're a few centimetres off.",
+      "Brake hard or swing round too fast and the top of the load starts to slide. Cartons can take a bit. Glass can't.",
+      "Move your first pallets across the floor, fill a three-level rack, squeeze six pallets into a trailer and run rush orders against the clock. In the fork-off you race a rival on the other side of the fence, or pass the phone and beat a friend's time. Stars unlock new paint."
+    ],
+    "features": [
+      "Rear-wheel steering, mast, side shift and loads that slide",
+      "Outside, cab and fork view",
+      "Fork-off against the computer or a friend on the same phone",
+      "Racks, trailer, rush orders and a free warehouse"
+    ],
+    "controls": [
+      [
+        "Drive",
+        "W and S, steer with A and D",
+        "Steering wheel, DRIVE and BACK"
+      ],
+      [
+        "Forks",
+        "Up and Down arrows, or R and F",
+        "Yellow up and down buttons"
+      ],
+      [
+        "Side shift",
+        "Q and E",
+        "The two small arrows"
+      ],
+      [
+        "View",
+        "C switches outside, cab and forks, drag to look",
+        "Eye button, drag the screen"
+      ],
+      [
+        "Pause",
+        "P or Esc. H is the horn. Gamepads work too",
+        "Pause button"
+      ]
+    ],
+    "facts": {
+      "Genre": "Forklift simulator",
+      "Modes": "Timed jobs, rush orders, fork-off, free warehouse",
+      "Players": "1, or 2 on the same phone",
+      "Progress": "Stars, best results and paint saved in this browser"
+    },
+    "keywords": "forklift simulator, forklift game 3d, warehouse game, pallet stacking game, forklift driving game online, truck loading game, free forklift game",
+    "touchOrientation": "landscape",
+    "categories": [
+      "simulation",
+      "two-player",
+      "casual"
+    ],
+    "tags": [
+      "Forklift",
+      "Simulator",
+      "3D",
+      "Warehouse",
+      "Driving",
+      "2 Player"
+    ],
+    "added": "2027-01-01",
+    "featured": 0
   }
 ]
