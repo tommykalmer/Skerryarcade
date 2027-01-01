@@ -328,6 +328,13 @@
       $$("[data-start]", page).forEach(b => b.addEventListener("click", () => startGame(stage, g)));
       $$("[data-fullscreen]", page).forEach(b => b.addEventListener("click", () => fullscreen(stage, g)));
       $$("[data-share]", page).forEach(b => b.addEventListener("click", () => share(g)));
+      /* A duel link (/snowfeud/#d=..., /golffeud/#g=...) carries the match in the hash: hand it to the game and start it. */
+      const h = location.hash;
+      if (g.deepLink && h && h.includes("=") && !stage.classList.contains("on")) {
+        try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+        track("duel_link_opened", { game: g.slug });
+        startGame(stage, Object.assign({}, g, { src: g.src.split("#")[0] + h }));
+      }
     });
   }
 

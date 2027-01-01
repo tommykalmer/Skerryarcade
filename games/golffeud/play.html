@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Play GolfFeud — golf duels with friends, in your browser</title>
+<meta name="description" content="Turn-based golf duels with friends. Play the hole, send the link, they chase your score. No apps, no accounts.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%230E5A31'/><circle cx='42' cy='62' r='16' fill='%23F7F4E8'/><rect x='60' y='16' width='4' height='40' fill='%23F7F4E8'/><path d='M64 18 L88 26 L64 36 Z' fill='%23E24C4C'/></svg>">
+<meta name="theme-color" content="#0E5A31">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GolfFeud">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<!-- ADSENSE: replace ca-pub-XXXXXXXXXXXXXXXX with your real publisher ID once the domain is approved -->
+<!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
+<!-- GOOGLE ANALYTICS: paste your GA4 Measurement ID (G-XXXXXXXXXX) in BOTH places below, then remove these comment markers -->
+
+<style>
+  :root{
+    --turf:#0E5A31; --turfDeep:#0A3D22; --cream:#F7F4E8; --dim:#BFD3BE;
+    --grn:#35C36B; --grnLite:#8FE29B; --flag:#E24C4C; --sand:#E8D5A3; --sky:#7EC8F0;
+    --panel:rgba(10,52,29,.88); --line:rgba(247,244,232,.18);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{
+    background:var(--turfDeep); color:var(--cream);
+    font-family:'Space Grotesk',system-ui,sans-serif;
+    touch-action:none; user-select:none;-webkit-user-select:none;
+    position:fixed;inset:0;
+  }
+  #game{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .mono{font-family:'JetBrains Mono',monospace}
+  button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer}
+
+  /* ---------- top HUD: clubhouse scoreboard ---------- */
+  #hud{
+    position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);
+    left:0;right:0;z-index:5;pointer-events:none;
+    display:flex;align-items:flex-start;justify-content:space-between;
+    padding:0 14px;gap:10px;
+  }
+  .hudBox{
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:6px 12px;display:flex;flex-direction:column;align-items:center;min-width:70px;
+    box-shadow:0 2px 10px rgba(0,0,0,.18);
+  }
+  .hudLbl{font-size:9px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase}
+  .hudVal{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;color:var(--cream);white-space:nowrap}
+  #strokeVal b{color:var(--grnLite)} #strokeVal i{font-style:normal;color:#C9A6F5}
+  #matchVal b{color:var(--grnLite)} #matchVal i{font-style:normal;color:#C9A6F5}
+
+  /* ---------- turn banner ---------- */
+  #banner{
+    position:fixed;top:calc(env(safe-area-inset-top,0px) + 68px);left:0;right:0;
+    text-align:center;z-index:5;pointer-events:none;
+    font-weight:700;font-size:14px;letter-spacing:.2em;text-transform:uppercase;
+    color:#fff;opacity:0;transition:opacity .3s;text-shadow:0 2px 10px rgba(0,0,0,.45);
+  }
+  #banner.on{opacity:1}
+
+  /* ---------- club bar ---------- */
+  #clubs{
+    position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+    left:50%;transform:translateX(-50%);z-index:6;display:none;gap:8px;
+  }
+  #clubs.on{display:flex}
+  .club{
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:9px 15px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--dim);white-space:nowrap;transition:all .15s;
+    box-shadow:0 2px 8px rgba(0,0,0,.2);
+  }
+  .club.sel{color:var(--turfDeep);background:var(--cream);border-color:var(--cream);font-weight:700}
+  .club.hint{box-shadow:0 0 0 2px rgba(143,226,155,.8)}
+  .club small{display:block;font-size:8px;letter-spacing:.14em;opacity:.65;margin-top:1px}
+
+  /* ---------- spin selector ---------- */
+  #spins{
+    position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);
+    left:50%;transform:translateX(-50%);z-index:6;display:none;gap:6px;
+  }
+  #spins.on{display:flex}
+  .spinBtn{
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:6px 12px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--dim);white-space:nowrap;transition:all .15s;
+    box-shadow:0 2px 8px rgba(0,0,0,.2);
+  }
+  .spinBtn.sel{color:var(--turfDeep);background:var(--cream);border-color:var(--cream);font-weight:700}
+  .spinBtn small{display:block;font-size:7px;letter-spacing:.14em;opacity:.65;margin-top:1px}
+
+  /* ---------- aim hint ---------- */
+  #aimHint{
+    position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 112px);
+    left:0;right:0;text-align:center;z-index:5;pointer-events:none;
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#fff;
+    text-shadow:0 1px 6px rgba(0,0,0,.5);
+    opacity:0;transition:opacity .4s;
+  }
+  #aimHint.on{opacity:1}
+
+  /* ---------- cancel zone ---------- */
+  #cancelZone{
+    position:fixed;bottom:0;left:0;right:0;height:122px;z-index:30;pointer-events:none;
+    display:flex;align-items:flex-start;justify-content:center;padding-top:4px;
+    background:linear-gradient(transparent 30%,rgba(226,76,76,.42));
+    color:#fff;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+    opacity:0;transition:opacity .2s;
+    text-shadow:0 1px 6px rgba(0,0,0,.7);
+  }
+  #cancelZone.hint{opacity:.45}
+  #cancelZone.on{opacity:1}
+
+  /* ---------- overlays ---------- */
+  .ov{
+    position:fixed;inset:0;z-index:10;display:none;
+    align-items:center;justify-content:center;flex-direction:column;gap:14px;
+    background:rgba(8,40,22,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    padding:26px;text-align:center;
+  }
+  .ov.on{display:flex}
+  .ovKicker{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--dim)}
+  .ovTitle{
+    font-size:38px;font-weight:700;letter-spacing:.04em;line-height:1.05;
+    background:linear-gradient(100deg,var(--grnLite),#DFF5D2 55%,var(--cream));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .ovBig{font-size:30px;font-weight:700;letter-spacing:.06em}
+  .ovBig.win{color:var(--grnLite)} .ovBig.loss{color:var(--flag)} .ovBig.halve{color:var(--cream)}
+  .ovSub{font-size:14px;color:var(--dim);max-width:340px;line-height:1.5}
+  .ovScore{font-family:'JetBrains Mono',monospace;font-size:16px;color:var(--cream)}
+  .ovScore b{color:var(--grnLite);font-weight:700} .ovScore i{font-style:normal;color:#C9A6F5}
+  .recap{
+    font-size:12.5px;color:var(--cream);background:rgba(247,244,232,.08);
+    border:1px solid var(--line);border-radius:10px;padding:10px 16px;
+  }
+  .recap b{display:block;font-size:17px;letter-spacing:.04em;margin-bottom:3px}
+  .recap .rWin{color:var(--grnLite)}
+  .recap .rLoss{color:#F0B9A8}
+  .recap .rHalve{color:var(--cream)}
+  .btn{
+    background:linear-gradient(100deg,var(--grn),var(--grnLite));color:var(--turfDeep);
+    font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase;
+    border-radius:999px;padding:14px 34px;margin-top:6px;
+    box-shadow:0 6px 22px rgba(53,195,107,.35);transition:transform .12s;
+  }
+  .btn:active{transform:scale(.96)}
+  .btnGhost{
+    color:var(--dim);font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:10px 18px;border:1px solid var(--line);border-radius:999px;
+  }
+  .rules{font-size:12px;color:var(--dim);line-height:1.7;max-width:330px}
+  .rules b{color:var(--cream);font-weight:500}
+
+  /* ---------- toast ---------- */
+  #toast{
+    position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);
+    left:50%;transform:translateX(-50%) translateY(8px);z-index:20;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:10px 18px;font-size:13px;white-space:nowrap;max-width:92vw;
+    opacity:0;pointer-events:none;transition:all .25s;
+  }
+  #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---------- score call: the moment the ball drops ---------- */
+  #scoreCall{
+    position:fixed;left:0;right:0;top:34%;z-index:9;pointer-events:none;
+    text-align:center;font-weight:700;letter-spacing:.1em;
+    font-size:clamp(40px,11vw,72px);opacity:0;
+    text-shadow:0 4px 22px rgba(0,0,0,.35);
+  }
+  #scoreCall .sub{
+    display:block;font-size:clamp(12px,3vw,16px);letter-spacing:.34em;
+    margin-top:2px;opacity:.85;font-weight:500;
+  }
+  #scoreCall.great{
+    background:linear-gradient(100deg,#FFE9A3,#8FE29B 55%,#FFE9A3);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  #scoreCall.even{color:var(--cream)}
+  #scoreCall.over{color:#F0B9A8}
+  #scoreCall.ghostCall{color:#C9A6F5;font-size:clamp(30px,8vw,52px)}
+  #scoreCall.pop{animation:callPop 1.7s cubic-bezier(.2,.9,.25,1) forwards}
+  @keyframes callPop{
+    0%{opacity:0;transform:scale(.55) translateY(14px)}
+    14%{opacity:1;transform:scale(1.1) translateY(0)}
+    24%{transform:scale(1)}
+    78%{opacity:1;transform:scale(1) translateY(0)}
+    100%{opacity:0;transform:scale(1.02) translateY(-16px)}
+  }
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;animation:none !important} }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div class="hudBox"><span class="hudLbl" id="holeLbl">Hole 1 · Par 4</span><span class="hudVal" id="strokeVal"><b>0</b> / <i>–</i></span></div>
+  <div class="hudBox"><span class="hudLbl">Wind</span><span class="hudVal" id="windVal">→ 0</span></div>
+  <div class="hudBox"><span class="hudLbl">Match</span><span class="hudVal" id="matchVal"><b>0</b>–<i>0</i></span></div>
+</div>
+<div id="banner"></div>
+<div id="aimHint">Drag back anywhere to swing · release to strike</div>
+<div id="cancelZone">✕ Release here to cancel</div>
+
+<div id="spins">
+  <button class="spinBtn" data-s="1">⤺ Back<small>BITE</small></button>
+  <button class="spinBtn sel" data-s="0">Flat<small>NEUTRAL</small></button>
+  <button class="spinBtn" data-s="-1">Top ⤻<small>RUN</small></button>
+</div>
+
+<div id="clubs">
+  <button class="club" data-c="d">Driver<small>LONG · LOW</small></button>
+  <button class="club sel" data-c="i">Iron<small>MID</small></button>
+  <button class="club" data-c="w">Wedge<small>HIGH · SOFT</small></button>
+  <button class="club" data-c="p">Putter<small>GREEN</small></button>
+</div>
+
+<div class="ov" id="titleOv">
+  <div class="ovKicker">Golf duels with friends</div>
+  <div class="ovTitle">GOLF<br>FEUD</div>
+  <div class="rules">
+    Play a hole, then <b>send the link</b>.<br>
+    Your friend plays the same hole — <b>your round replays</b> beside them, shot for shot.<br>
+    Fewest strokes takes the hole — then <b>you lead the next</b>. <b>9 holes</b> settle the feud.<br>
+    Driver for distance, wedge over trouble, putter on the green.<br>
+    Backspin bites on landing — topspin runs. Mind the wind.<br>
+    Mind the water, the sand and the rough.<br>
+    No apps. No accounts. Just links.
+  </div>
+  <button class="btn" id="btnSoloOpen">Play the Bot</button>
+  <button class="btn" id="btnTee">Challenge a friend</button>
+</div>
+
+<div class="ov" id="soloOv">
+  <div class="ovKicker">Solo round</div>
+  <div class="ovBig">Pick your rival</div>
+  <div class="ovSub">Nine holes against the house.<br>Fewest strokes takes each hole.</div>
+  <button class="btn" id="btnBotR">The Rookie</button>
+  <button class="btn" id="btnBotP">The Pro</button>
+  <button class="btn" id="btnBotL">The Legend</button>
+  <button class="btnGhost" id="btnSoloBack">Back</button>
+</div>
+
+<div class="ov" id="incomingOv">
+  <div class="ovKicker">Challenge received</div>
+  <div class="recap" id="incRecap" style="display:none"></div>
+  <div class="ovBig" id="incTitle">Hole 1 · Par 4</div>
+  <div class="ovSub" id="incSub">Your friend went round in 4 strokes. Beat it.</div>
+  <div class="ovSub" id="incNext"></div>
+  <button class="btn" id="btnPlay">Chase your friend</button>
+</div>
+
+<div class="ov" id="holeOv">
+  <div class="ovKicker" id="holeOvKicker">Hole 3</div>
+  <div class="ovBig" id="holeOvVerdict">Hole won</div>
+  <div class="ovScore" id="holeOvStrokes">You 3 · Friend 4</div>
+  <div class="ovScore" id="holeOvMatch"><b>2</b> – <i>1</i></div>
+  <div class="ovSub" id="holeOvNote"></div>
+  <button class="btn" id="btnNext">Next hole</button>
+</div>
+
+<div class="ov" id="sendOv">
+  <div class="ovKicker">Your round is ready</div>
+  <div class="ovBig" id="sendTitle">Hole 2 in 4 strokes</div>
+  <div class="ovSub" id="sendSub">Send the link. Your friend will watch every shot you played — and try to beat it.</div>
+  <button class="btn" id="btnSend">Send challenge</button>
+</div>
+
+<div class="ov" id="matchOv">
+  <div class="ovKicker">The feud is settled</div>
+  <div class="ovBig" id="matchVerdict">You win the match</div>
+  <div class="ovScore" id="matchFinal"><b>5</b> – <i>3</i></div>
+  <div class="ovSub" id="matchSub"></div>
+  <button class="btn" id="btnVerdict" style="display:none">Send the verdict</button>
+  <button class="btn" id="btnRematch">Rematch</button>
+</div>
+
+<div id="scoreCall"></div>
+
+<div id="toast"></div>
+<script>
+/* =========================================================
+   GOLFFEUD — deterministic ghost-duel golf
+   The entire duel state lives in the URL. No backend.
+   Same platform DNA as SNOWFEUD: seeded sim, hash protocol,
+   whole course on screen, slingshot draw with creak + shake.
+   ========================================================= */
+
+/* ---------- pure simulation constants ---------- */
+const H = 520;                    // world height (width varies per hole)
+const DT = 1/120;                 // fixed sim timestep
+const G = 300;                    // gravity, units/s^2
+const BALL_R = 5;
+const VERSION = "2";
+const HOLES_PER_MATCH = 9;
+const PICKUP = 9;                 // max strokes before forced pickup
+const MAX_SHOTS = 24;             // hard cap incl. penalties, for URL sanity
+const CUP_R = 6.5;                // capture radius around the pin
+const FLAG_H = 56;
+const WINDF = 1.1;                // wind force on airborne ball
+const STOP_U = 9;                 // rolling speed considered at rest
+const MAX_T = 26;                 // sim safety cap, seconds
+const CAPTURE_PUTT = 120;         // a putted ball hugs the ground — the cup trusts it
+const CAPTURE_ROLL = 80;          // other clubs must arrive nearly dead to drop
+const CAPTURE_AIR = 70;           // airborne balls almost never drop — roll it in
+
+/* tuned so a full driver carries ~600u, full iron ~370u, wedge ~190u */
+const CLUBS = {
+  d:{name:"Driver", base:150, pmul:2.8, bounce:1.25, spin:0,   loft:[6,24]},
+  i:{name:"Iron",   base:80,  pmul:2.55, bounce:1.0,  spin:.30, loft:[18,48]},
+  w:{name:"Wedge",  base:45, pmul:1.95, bounce:.6,  spin:.85, loft:[42,78]},
+  p:{name:"Putter", base:12, pmul:1.9, putt:true},
+};
+const CLUB_KEYS = ["d","i","w","p"];
+
+/* surfaces: 0 fairway, 1 rough, 2 sand bunker, 3 green */
+const REST  = [0.42, 0.26, 0.06, 0.46];   // restitution
+const TFRIC = [0.16, 0.44, 0.72, 0.12];   // tangential energy lost per bounce
+const MU    = [0.42, 1.15, 2.6, 0.20];    // rolling friction coefficient
+
+/* ---------- seeded pure hashing (same family as SNOWFEUD) ---------- */
+function hash32(a){
+  a = (a ^ 61) ^ (a >>> 16); a = (a + (a << 3)) | 0;
+  a = a ^ (a >>> 4); a = Math.imul(a, 0x27d4eb2d);
+  a = a ^ (a >>> 15); return a >>> 0;
+}
+function h01(seed, i, salt){
+  return hash32(seed ^ Math.imul(i + 0x9e3779b9, 0x85ebca6b) ^ Math.imul(salt, 0xc2b2ae35)) / 4294967296;
+}
+function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+
+/* ---------- hole generation ---------- */
+const PAR_PATTERN = [4,3,5,4,4,3,5,4,3]; // 9 holes, rotated by seed
+function parFor(seed, hole){
+  return PAR_PATTERN[(hole - 1 + hash32(seed ^ 0xA11CE) % 9) % 9];
+}
+function makeHole(seed, hole){
+  const hs = hash32(seed ^ Math.imul(hole, 0x9e3779b1));
+  const par = parFor(seed, hole);
+  const W = par === 3 ? 780 : par === 4 ? 1150 : 1500;
+  const N = Math.round(W/5) + 1;
+  const ground = new Float64Array(N);
+  const surf = new Uint8Array(N); // 0 fairway default
+  const p1 = h01(hs,1,3)*6.28, p2 = h01(hs,2,3)*6.28, p3 = h01(hs,3,3)*6.28;
+  const amp = 0.62 + h01(hs,4,3)*0.42;
+  const teeX = 62;
+  const holeX = W - 95 + (h01(hs,5,3)-0.5)*34;
+
+  for (let i = 0; i < N; i++){
+    const x = i/(N-1) * W;
+    let y = H*0.62
+      + (Math.sin(x*0.006 + p1) * 34
+      +  Math.sin(x*0.017 + p2) * 14
+      +  Math.sin(x*0.0032 + p3) * 40) * amp;
+    ground[i] = y;
+  }
+
+  /* playability: cap uphill slopes (~22°) so every hill can be cleared
+     with a lofted club and the ball can come to rest on it */
+  const MAXSTEP = 2.0; // samples are 5u apart → max slope 0.40
+  for (let pass = 0; pass < 2; pass++){
+    for (let i = 1; i < N; i++)    if (ground[i] < ground[i-1] - MAXSTEP) ground[i] = ground[i-1] - MAXSTEP;
+    for (let i = N-2; i >= 0; i--) if (ground[i] < ground[i+1] - MAXSTEP) ground[i] = ground[i+1] - MAXSTEP;
+  }
+
+  /* water pits: depress terrain to create ponds */
+  const ponds = [];
+  const nWater = par === 3 ? (h01(hs,6,9) < .5 ? 0 : 1) : (h01(hs,6,9) < .7 ? 1 : 2);
+  for (let k = 0; k < nWater; k++){
+    const cx = W*0.28 + h01(hs, 10+k, 9) * W*0.42;
+    const hw = 48 + h01(hs, 20+k, 9) * 46;
+    /* keep a real landing ridge between two ponds — skip the second if too close */
+    if (ponds.length && Math.abs(cx - ponds[0].cx) < (hw + ponds[0].hw)*1.3 + 210) continue;
+    for (let i = 0; i < N; i++){
+      const x = i/(N-1)*W, d = (x-cx)/hw;
+      if (Math.abs(d) < 2.6) ground[i] += 95 * Math.exp(-d*d);
+    }
+    /* flat landing shelves on both banks, so laying up before or
+       carrying over the water leaves a spot the ball can hold */
+    for (const side of [-1, 1]){
+      const sx = clamp(cx + side*(hw*2.05), 30, W-30);
+      const sy = ground[clamp(Math.round(sx/W*(N-1)), 0, N-1)];
+      for (let i = 0; i < N; i++){
+        const x = i/(N-1)*W, d = (x - sx)/46;
+        if (Math.abs(d) < 2.4){ const w = Math.exp(-d*d); ground[i] = ground[i]*(1-w) + sy*w; }
+      }
+    }
+    ponds.push({cx, hw, wy:0});
+  }
+
+  /* sand bunkers guarding the green */
+  const nBunk = h01(hs,7,9) < .55 ? 1 : 2;
+  const bunkers = [];
+  for (let k = 0; k < nBunk; k++){
+    const cx = holeX - 80 - h01(hs, 30+k, 9) * 190;
+    const hw = 28 + h01(hs, 40+k, 9) * 22;
+    bunkers.push({cx, hw});
+  }
+  /* rough patches mid-fairway */
+  const nRough = h01(hs,8,9) < .5 ? 1 : 2;
+  const roughs = [];
+  for (let k = 0; k < nRough; k++){
+    const cx = W*0.22 + h01(hs, 50+k, 9) * W*0.5;
+    const hw = 45 + h01(hs, 60+k, 9) * 45;
+    roughs.push({cx, hw});
+  }
+
+  /* flatten tee + green plateaus (blend toward flat) */
+  const teeY = H*0.62 + 10, gY = ground[Math.round(holeX/W*(N-1))];
+  for (let i = 0; i < N; i++){
+    const x = i/(N-1)*W;
+    const dt_ = (x - teeX)/58,  wt = Math.exp(-dt_*dt_);
+    const dg  = (x - holeX)/80, wg = Math.exp(-dg*dg);
+    ground[i] = ground[i]*(1-wt) + teeY*wt;
+    ground[i] = ground[i]*(1-wg) + gY*wg;
+  }
+  for (let i = 0; i < N; i++) ground[i] = clamp(ground[i], 205, H-26);
+
+  /* final slope pass over all land (pond pits protected) so shelf and
+     plateau blends never leave an unclimbable or unstoppable wall */
+  {
+    const prot = new Uint8Array(N);
+    for (const p of ponds){
+      const i0 = clamp(Math.round((p.cx - p.hw*1.35)/W*(N-1)), 0, N-1);
+      const i1 = clamp(Math.round((p.cx + p.hw*1.35)/W*(N-1)), 0, N-1);
+      for (let i = i0; i <= i1; i++) prot[i] = 1;
+    }
+    for (let pass = 0; pass < 2; pass++){
+      for (let i = 1; i < N; i++)
+        if (!prot[i] && !prot[i-1] && ground[i] < ground[i-1] - MAXSTEP) ground[i] = ground[i-1] - MAXSTEP;
+      for (let i = N-2; i >= 0; i--)
+        if (!prot[i] && !prot[i+1] && ground[i] < ground[i+1] - MAXSTEP) ground[i] = ground[i+1] - MAXSTEP;
+    }
+  }
+
+  /* pond water levels + carve bunker dishes, then paint surfaces */
+  for (const p of ponds){
+    const iL = clamp(Math.round((p.cx-p.hw*1.15)/W*(N-1)),0,N-1);
+    const iR = clamp(Math.round((p.cx+p.hw*1.15)/W*(N-1)),0,N-1);
+    p.wy = Math.max(ground[iL], ground[iR]) + 16;
+    p.x0 = p.cx - p.hw*1.3; p.x1 = p.cx + p.hw*1.3;
+  }
+  for (const b of bunkers){
+    for (let i = 0; i < N; i++){
+      const x = i/(N-1)*W, d = (x-b.cx)/b.hw;
+      if (Math.abs(d) < 1.4){ ground[i] += 9*Math.exp(-d*d); surf[i] = 2; }
+    }
+  }
+  for (const r of roughs){
+    for (let i = 0; i < N; i++){
+      const x = i/(N-1)*W;
+      if (Math.abs(x-r.cx) < r.hw && surf[i] === 0) surf[i] = 1;
+    }
+  }
+  for (let i = 0; i < N; i++){
+    const x = i/(N-1)*W;
+    if (Math.abs(x - holeX) < 70) surf[i] = 3;
+  }
+  for (let i = 0; i < N; i++) ground[i] = clamp(ground[i], 205, H-26);
+
+  const wind = Math.round((h01(hs, 70, 41) - 0.5) * 2 * 22); // -22..22
+  return {seed, hole, hs, par, W, N, ground, surf, ponds, bunkers, roughs, teeX, holeX, wind};
+}
+function groundY(hl, x){
+  const t = clamp(x, 0, hl.W - 0.001)/hl.W*(hl.N-1);
+  const i = Math.floor(t), f = t - i;
+  return hl.ground[i]*(1-f) + hl.ground[Math.min(i+1, hl.N-1)]*f;
+}
+function slopeAt(hl, x){ const e = 2.5; return (groundY(hl,x+e) - groundY(hl,x-e)) / (2*e); }
+function surfAt(hl, x){
+  return hl.surf[clamp(Math.round(x/hl.W*(hl.N-1)), 0, hl.N-1)];
+}
+function pondAt(hl, x){
+  for (const p of hl.ponds) if (x >= p.x0 && x <= p.x1) return p;
+  return null;
+}
+
+/* ---------- shot simulation (pure, deterministic) ----------
+   returns {path, events, endX, holed, hazard} — hazard means
+   stroke penalty and ball returns to its pre-shot position.  */
+function simShot(hl, startX, shot){
+  const club = CLUBS[shot.c];
+  const rec = {path:[], events:[], endX:startX, holed:false, hazard:false};
+  let x = startX, y = groundY(hl, x) - BALL_R;
+  const ang = shot.a10/10 * Math.PI/180;
+  const v0 = club.base + shot.p * club.pmul;
+  let vx, vy, rolling, u = 0;
+  if (club.putt){
+    rolling = true;
+    u = (Math.cos(ang) >= 0 ? 1 : -1) * v0;
+  } else {
+    rolling = false;
+    vx = Math.cos(ang)*v0; vy = -Math.sin(ang)*v0;
+  }
+  let t = 0, bounces = 0, lastLip = -9, step = 0, lowT = 0;
+  rec.path.push({x, y, t});
+
+  while (t < MAX_T){
+    t += DT; step++;
+    if (!rolling){
+      if (!club.putt) vx += hl.wind * WINDF * DT;
+      vy += G * DT;
+      x += vx * DT; y += vy * DT;
+      /* pin collision (charming, rare) */
+      const gyH = groundY(hl, hl.holeX);
+      if (Math.abs(x - hl.holeX) < 2.6 && y > gyH - FLAG_H && y < gyH - 6 && vy > -40){
+        vx *= -0.3;
+        rec.events.push({type:"pin", t, x, y});
+      }
+      const gy = groundY(hl, x) - BALL_R;
+      if (y >= gy){
+        y = gy;
+        const s = slopeAt(hl, x), L = Math.hypot(1, s);
+        const nX = s/L, nY = -1/L;
+        const vn = vx*nX + vy*nY;
+        let vt = (vx + vy*s)/L;
+        const sf = surfAt(hl, x);
+        let newVn = -vn * REST[sf] * (club.bounce || 1);
+        let newVt = vt * (1 - TFRIC[sf]);
+        if (bounces === 0 && !club.putt){
+          let f = club.spin || 0;
+          const sp0 = shot.s | 0;
+          if (sp0 === 1)  f = Math.min(1.18, f + 0.72);   // backspin: bite, wedge can suck back
+          if (sp0 === -1) f = Math.max(-0.35, f - 0.5);    // topspin: extra run-out
+          if (f) newVt *= (1 - f);
+        }
+        bounces++;
+        rec.events.push({type:"bounce", t, x, y, sf, sp:Math.abs(vn)});
+        if (Math.abs(newVn) < 46 || sf === 2){
+          rolling = true; u = newVt;
+        } else {
+          vx = newVt/L + newVn*nX;
+          vy = newVt*s/L + newVn*nY;
+        }
+      }
+    } else {
+      const s = slopeAt(hl, x), L = Math.hypot(1, s);
+      const sf = surfAt(hl, x);
+      u += (G * s / L) * DT;                       // gravity along slope (y down: s>0 is downhill)
+      u -= Math.sign(u) * MU[sf] * G * DT / L;     // rolling friction
+      const px = x;
+      x += (u / L) * DT;
+      const gy = groundY(hl, x) - BALL_R;
+      if (gy - y > 3.2 && Math.abs(u) > 55){       // rolled off an edge
+        rolling = false; lowT = 0;
+        vx = u / L; vy = u * s / L;
+        y += vy * DT;
+      } else {
+        y = gy;
+        if (Math.abs(u) < STOP_U) lowT += DT; else lowT = 0;
+        if (Math.abs(u) < STOP_U && (Math.abs(s) < 0.30 || lowT > 0.35)){
+          rec.events.push({type:"rest", t, x, y});
+          break;
+        }
+      }
+      if (x === px && Math.abs(u) < STOP_U) { rec.events.push({type:"rest", t, x, y}); break; }
+    }
+
+    /* pond splash */
+    const p = pondAt(hl, x);
+    if (p && y + BALL_R >= p.wy){
+      rec.events.push({type:"splash", t, x, y:p.wy});
+      rec.hazard = true; rec.endX = startX;
+      return rec;
+    }
+    /* out of bounds */
+    if (x < 4 || x > hl.W - 4){
+      rec.events.push({type:"ob", t, x:clamp(x,4,hl.W-4), y});
+      rec.hazard = true; rec.endX = startX;
+      return rec;
+    }
+    /* the cup */
+    const dx = Math.abs(x - hl.holeX);
+    if (dx < CUP_R){
+      const sp = rolling ? Math.abs(u) : Math.hypot(vx, vy);
+      const nearGround = rolling || (y > groundY(hl, x) - BALL_R - 6);
+      const capRoll = club.putt ? CAPTURE_PUTT : CAPTURE_ROLL;
+      if (nearGround && sp < (rolling ? capRoll : CAPTURE_AIR) && (rolling || vy > -20)){
+        rec.events.push({type:"holed", t, x:hl.holeX, y:groundY(hl,hl.holeX)-BALL_R, sp});
+        rec.holed = true; rec.endX = hl.holeX;
+        rec.path.push({x:hl.holeX, y:groundY(hl,hl.holeX)-BALL_R+7, t:t+0.12});
+        return rec;
+      } else if (nearGround && t - lastLip > 0.25){
+        lastLip = t;
+        rec.events.push({type:"lip", t, x, y, sp});
+        if (rolling) u *= 0.88; else { vx *= 0.92; vy = Math.min(vy, -Math.abs(vx)*0.18 - 30); }
+      }
+    }
+    if (step % 2 === 0) rec.path.push({x, y, t});
+  }
+  rec.endX = x;
+  if (rec.events.length === 0 || rec.events[rec.events.length-1].type !== "rest")
+    rec.events.push({type:"rest", t, x, y});
+  return rec;
+}
+
+/* play a full shot list through a hole; returns per-shot recs + totals */
+function runSequence(hl, shots){
+  let x = hl.teeX, strokes = 0, holed = false;
+  const recs = [];
+  for (const s of shots){
+    if (holed || strokes >= PICKUP) break;
+    const rec = simShot(hl, x, s);
+    strokes += rec.hazard ? 2 : 1;         // hazard = stroke + penalty
+    x = rec.endX;
+    recs.push(rec);
+    if (rec.holed){ holed = true; break; }
+  }
+  if (!holed) strokes = Math.max(strokes, PICKUP);
+  return {recs, strokes: Math.min(strokes, PICKUP + (holed ? 0 : 0)), holed, endX:x};
+}
+
+/* ---------- URL protocol ----------
+   #g=V~seed36~hole~shots     ghost segment (6 chars per shot: c + a10(3) + p(2))
+   &m=V~you~them              match points, oriented for the RECIPIENT
+   &l=V~hole~you~them         previous-hole recap, oriented for the recipient
+   &f=1                       match is over; g absent, show verdict            */
+function pad36(n, len){ let s = n.toString(36); while (s.length < len) s = "0" + s; return s; }
+function encodeShots(shots){
+  return shots.map(s => s.c + pad36(s.a10, 3) + pad36(s.p, 2) + String((s.s|0) + 1)).join("");
+}
+function encodeGhost(seed, hole, shots){
+  return "g=" + VERSION + "~" + seed.toString(36) + "~" + hole + "~" + encodeShots(shots);
+}
+function decodeGhost(hash){
+  try{
+    const m = /(?:^|[#&])g=([^&]+)/.exec(hash);
+    if (!m) return null;
+    const f = decodeURIComponent(m[1]).split("~");
+    if (f.length !== 4 || f[0] !== VERSION) return null;
+    const seed = parseInt(f[1], 36) >>> 0;
+    const hole = parseInt(f[2], 10);
+    if (!Number.isFinite(seed) || !(hole >= 1 && hole <= HOLES_PER_MATCH)) return null;
+    const sc = f[3];
+    if (sc.length % 7 !== 0 || sc.length/7 > MAX_SHOTS) return null;
+    const shots = [];
+    for (let i = 0; i < sc.length; i += 7){
+      const c = sc[i];
+      if (!CLUB_KEYS.includes(c)) return null;
+      const a10 = parseInt(sc.slice(i+1, i+4), 36);
+      const p = parseInt(sc.slice(i+4, i+6), 36);
+      const sRaw = parseInt(sc[i+6], 10);
+      if (!Number.isFinite(a10) || a10 > 3599) return null;
+      if (!Number.isFinite(p) || p > 100) return null;
+      if (!Number.isFinite(sRaw) || sRaw > 2) return null;
+      shots.push({c, a10, p, s:sRaw - 1});
+    }
+    return {seed, hole, shots};
+  }catch(e){ return null; }
+}
+function encodeMatch(pts){ return "m=" + VERSION + "~" + pts[0] + "~" + pts[1]; }
+function decodeMatch(hash){
+  try{
+    const m = /(?:^|[#&])m=([^&]+)/.exec(hash);
+    if (!m) return null;
+    const f = decodeURIComponent(m[1]).split("~");
+    if (f.length !== 3 || f[0] !== VERSION) return null;
+    const a = parseInt(f[1],10), b = parseInt(f[2],10);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b < 0 || a > 99 || b > 99) return null;
+    return [a, b];
+  }catch(e){ return null; }
+}
+function encodeRecap(r){ return "l=" + VERSION + "~" + r.hole + "~" + r.you + "~" + r.them; }
+function decodeRecap(hash){
+  try{
+    const m = /(?:^|[#&])l=([^&]+)/.exec(hash);
+    if (!m) return null;
+    const f = decodeURIComponent(m[1]).split("~");
+    if (f.length !== 4 || f[0] !== VERSION) return null;
+    const hole = parseInt(f[1],10), you = parseInt(f[2],10), them = parseInt(f[3],10);
+    if (![hole,you,them].every(Number.isFinite)) return null;
+    return {hole, you, them};
+  }catch(e){ return null; }
+}
+function decodeFinal(hash){ return /(?:^|[#&])f=1(?:&|$)/.test(hash); }
+
+/* ===DOM=== everything below touches the browser ================= */
+const $ = id => document.getElementById(id);
+const canvas = $("game"), ctx2 = canvas.getContext("2d");
+const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- haptics ---------- */
+function buzz(p){ try{ if (navigator.vibrate) navigator.vibrate(p); }catch(e){} }
+
+/* ---------- audio: layered WebAudio, compressor glue, SNOWFEUD-style draw creak,
+   and a spectral veil on everything the ghost does ---------- */
+const AudioFX = (()=>{
+  let ctx = null, master = null, wet = null, ghostBus = null;
+  let rollSrc = null, rollGain = null, rollFilt = null;
+  let creakTimer = null, creakPower = 0;
+
+  function ensure(){
+    if (ctx){ if (ctx.state === "suspended") ctx.resume(); return true; }
+    try{
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createDynamicsCompressor();
+      master.threshold.setValueAtTime(-20, ctx.currentTime);
+      master.knee.setValueAtTime(22, ctx.currentTime);
+      master.ratio.setValueAtTime(4, ctx.currentTime);
+      master.attack.setValueAtTime(0.003, ctx.currentTime);
+      master.release.setValueAtTime(0.16, ctx.currentTime);
+      master.connect(ctx.destination);
+      /* open-air echo send — the "wide fairway" tail */
+      const dl = ctx.createDelay(0.5); dl.delayTime.value = 0.14;
+      const fb = ctx.createGain(); fb.gain.value = 0.28;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2800;
+      wet = ctx.createGain(); wet.gain.value = 0.2;
+      wet.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(master);
+      /* ghost bus: the rival's shots sound like they come from another day */
+      ghostBus = ctx.createBiquadFilter(); ghostBus.type = "lowpass"; ghostBus.frequency.value = 720;
+      const gg = ctx.createGain(); gg.gain.value = 0.6;
+      ghostBus.connect(gg); gg.connect(master); gg.connect(wet);
+      /* rolling loop */
+      const len = ctx.sampleRate * 1;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random()*2-1;
+      rollSrc = ctx.createBufferSource(); rollSrc.buffer = buf; rollSrc.loop = true;
+      rollFilt = ctx.createBiquadFilter(); rollFilt.type = "bandpass"; rollFilt.frequency.value = 700; rollFilt.Q.value = 0.8;
+      rollGain = ctx.createGain(); rollGain.gain.value = 0;
+      rollSrc.connect(rollFilt); rollFilt.connect(rollGain); rollGain.connect(master);
+      rollSrc.start();
+      loadSamples();
+      startAmbience();
+      return true;
+    }catch(e){ ctx = null; return false; }
+  }
+  /* ---- optional real recordings: drop files in sfx/ and they are used
+     automatically (driver.mp3, iron.mp3, wedge.mp3, putter.mp3, applause.mp3).
+     Anything missing falls back to synthesis. ---- */
+  const samples = {};
+  function loadSamples(){
+    ["driver","iron","wedge","putter","applause"].forEach(n=>{
+      fetch("sfx/" + n + ".mp3")
+        .then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+        .then(b => ctx.decodeAudioData(b))
+        .then(buf => { samples[n] = buf; })
+        .catch(()=>{});
+    });
+  }
+  function playSample(name, vol, rate, ghost){
+    if (!samples[name]) return false;
+    const src = ctx.createBufferSource(); src.buffer = samples[name];
+    src.playbackRate.value = rate || 1;
+    const g = ctx.createGain(); g.gain.value = vol;
+    src.connect(g); g.connect(out(ghost));
+    src.start();
+    return true;
+  }
+  /* ---- course ambience: birdsong drifting across the stereo field ---- */
+  let ambienceOn = false;
+  function chirp(t0, f0, pan, vol){
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sine";
+    const bend = 1 + (Math.random()*0.3 - 0.1);
+    const dur = 0.05 + Math.random()*0.09;
+    o.frequency.setValueAtTime(f0, t0);
+    o.frequency.exponentialRampToValueAtTime(f0*bend, t0 + dur*0.6);
+    o.frequency.exponentialRampToValueAtTime(f0*0.92, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    if (ctx.createStereoPanner){ const p = ctx.createStereoPanner(); p.pan.value = pan; o.connect(g); g.connect(p); p.connect(master); }
+    else { o.connect(g); g.connect(master); }
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function birdPhrase(){
+    if (!ctx) return;
+    const t = ctx.currentTime + 0.05;
+    const f0 = 2300 + Math.random()*2000;
+    const pan = Math.random()*1.6 - 0.8;
+    const vol = 0.014 + Math.random()*0.022;
+    const n = 2 + Math.floor(Math.random()*4);
+    let dt = 0;
+    for (let i = 0; i < n; i++){
+      chirp(t + dt, f0 * (1 + (Math.random()*0.16 - 0.08)), pan, vol);
+      dt += 0.07 + Math.random()*0.12;
+    }
+  }
+  function startAmbience(){
+    if (ambienceOn) return; ambienceOn = true;
+    (function loop(){
+      if (ctx && ctx.state === "running") birdPhrase();
+      setTimeout(loop, 2600 + Math.random()*6500);
+    })();
+  }
+  /* ---- polite golf gallery: a cluster of soft claps ---- */
+  function applause(big){
+    if (!ensure()) return;
+    if (playSample("applause", big ? 0.7 : 0.45, 1, false)) return;
+    const t0 = ctx.currentTime;
+    const n = big ? 26 : 13, span = big ? 1.5 : 0.9;
+    for (let i = 0; i < n; i++){
+      const t = t0 + Math.pow(i/n, 0.8) * span + Math.random()*0.05;
+      const dur = 0.016 + Math.random()*0.012;
+      const len = Math.floor(ctx.sampleRate*dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let k = 0; k < len; k++) d[k] = (Math.random()*2-1) * (1 - k/len);
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const f = ctx.createBiquadFilter(); f.type = "bandpass";
+      f.frequency.value = 1500 + Math.random()*900; f.Q.value = 1.6;
+      const g = ctx.createGain();
+      g.gain.value = (0.05 + Math.random()*0.06) * (1 - 0.4*(i/n));
+      src.connect(f); f.connect(g); g.connect(master); g.connect(wet);
+      src.start(t);
+    }
+  }
+  function out(ghost){ return ghost ? ghostBus : master; }
+  function tone(f0, f1, dur, type, vol, delay, ghost, sendWet){
+    if (!ensure()) return;
+    const t0 = ctx.currentTime + (delay||0);
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type||"sine";
+    o.frequency.setValueAtTime(f0, t0);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20,f1), t0+dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0+0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    o.connect(g); g.connect(out(ghost)); if (sendWet && !ghost) g.connect(wet);
+    o.start(t0); o.stop(t0+dur+0.02);
+  }
+  function noise(dur, f0, f1, vol, delay, ghost, q){
+    if (!ensure()) return;
+    const t0 = ctx.currentTime + (delay||0);
+    const len = Math.max(1, Math.floor(ctx.sampleRate*dur));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * (1 - i/len);
+    const s = ctx.createBufferSource(); s.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = q||0.9;
+    f.frequency.setValueAtTime(f0, t0);
+    f.frequency.exponentialRampToValueAtTime(Math.max(40,f1), t0+dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(vol, t0);
+    s.connect(f); f.connect(g); g.connect(out(ghost));
+    s.start(t0);
+  }
+  /* --- SNOWFEUD-style stick-slip creaks: the draw IS the creak --- */
+  function creakBurst(){
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const dur = 0.045 + Math.random()*0.05;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 0.55);
+    const s = ctx.createBufferSource(); s.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = "bandpass";
+    f.frequency.value = 140 + creakPower*420 + (Math.random()-0.5)*70;
+    f.Q.value = 7 + Math.random()*7;
+    const g = ctx.createGain();
+    const vol = 0.035 + creakPower*creakPower*0.16;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(f); f.connect(g); g.connect(master);
+    s.start(t);
+  }
+  function scheduleCreak(){
+    creakBurst();
+    /* tighter, more frequent creaks the harder you pull — stick-slip
+       friction ramping up as a bow nears full draw */
+    const gap = Math.max(35, 260 - creakPower*210) + Math.random()*70;
+    creakTimer = setTimeout(scheduleCreak, gap);
+  }
+  return {
+    ensure,
+    applause,
+    tick(){ tone(1500, 1300, .04, "square", .05); },
+    select(){ tone(880, 1180, .07, "triangle", .10); },
+    drawUpdate(p01){
+      if (!ensure()) return;
+      creakPower = p01;
+      if (!creakTimer) scheduleCreak();
+    },
+    drawStop(){
+      if (creakTimer){ clearTimeout(creakTimer); creakTimer = null; }
+      creakPower = 0;
+    },
+    swing(club, p, ghost){
+      const pw = p/100;
+      const sampleName = club === "d" ? "driver" : club === "i" ? "iron" : club === "w" ? "wedge" : "putter";
+      if (ensure() && playSample(sampleName, .5 + pw*.4, .96 + pw*.08, ghost)) return;
+      if (club === "p"){
+        /* putter: soft tock off the face, no swoosh */
+        tone(640, 500, .05, "sine", .3, 0, ghost);
+        noise(.02, 1800, 1200, .08, 0, ghost, 1.6);
+        return;
+      }
+      /* short swish into the strike */
+      noise(.11, 320+pw*500, 2200, .12+pw*.16, 0, ghost, .55);
+      noise(.02, 520, 320, .14+pw*.1, .012, ghost, .9);                  // compression burst at the face
+      if (club === "d"){
+        /* titanium driver: bright metallic PLING that rings out */
+        tone(1850+pw*140, 1690, .13, "sine", .30+pw*.22, .012, ghost, true);
+        tone(2330+pw*160, 2140, .10, "sine", .17+pw*.12, .012, ghost, true);
+        noise(.028, 3600, 2200, .16+pw*.1, .012, ghost, 1.6);           // face snap
+        tone(120, 74, .05, "sine", .16+pw*.12, .012, ghost);            // body of the hit
+      } else if (club === "i"){
+        /* iron: crisp compressed CLACK, shorter ring */
+        tone(1280+pw*90, 1120, .06, "triangle", .3+pw*.16, .01, ghost, true);
+        noise(.03, 3000, 1500, .2+pw*.1, .01, ghost, 1.3);
+        tone(170, 100, .045, "sine", .16+pw*.1, .01, ghost);
+      } else {
+        /* wedge: clipped grassy CHICK */
+        noise(.05, 2500, 900, .24+pw*.1, .008, ghost, 1.1);
+        tone(940, 780, .04, "triangle", .16, .008, ghost);
+        tone(210, 140, .04, "sine", .1, .008, ghost);
+      }
+    },
+    bounce(sf, sp, ghost){
+      const v = clamp(sp/300, .1, 1);
+      if (sf === 2){ noise(.12, 220, 90, .30*v+.06, 0, ghost, .7); }               // sand: dead pff
+      else if (sf === 1){ noise(.09, 380, 160, .22*v+.05, 0, ghost, .7); }         // rough: soft swish-thud
+      else if (sf === 3){ tone(190, 120, .05, "sine", .26*v+.05, 0, ghost); }      // green: firm tap
+      else { tone(150, 90, .07, "sine", .30*v+.04, 0, ghost); noise(.06, 700, 300, .14*v, 0, ghost, .8); }
+    },
+    setRoll(sp, sf){
+      if (!ctx || !rollGain) return;
+      const v = clamp((sp-25)/900, 0, .15) * (sf === 3 ? 1.3 : 1);
+      rollGain.gain.setTargetAtTime(v, ctx.currentTime, .05);
+      if (rollFilt) rollFilt.frequency.setTargetAtTime(sf === 3 ? 1100 : 650, ctx.currentTime, .1);
+    },
+    rollOff(){ if (ctx && rollGain) rollGain.gain.setTargetAtTime(0, ctx.currentTime, .05); },
+    splash(ghost){
+      noise(.5, 900, 120, .5, 0, ghost, .5);
+      for (let i = 0; i < 5; i++) tone(700+Math.random()*700, 400, .06, "sine", .07, .1+i*.07, ghost);
+    },
+    lip(ghost){ tone(520, 390, .07, "square", .22, 0, ghost); noise(.04, 3000, 1500, .12, 0, ghost, 2); },
+    pin(ghost){ tone(2100, 1500, .09, "triangle", .25, 0, ghost, true); },
+    holed(mine){
+      const g = !mine;
+      tone(175, 160, .05, "triangle", .5, 0,   g);   // cup rattle
+      tone(150, 135, .05, "triangle", .45, .09, g);
+      tone(125, 110, .06, "triangle", .4, .18, g);
+      if (mine){
+        [523, 659, 784, 1047].forEach((f,i)=> tone(f, f, .34, "sine", .17, .3+i*.09, false, true));
+      } else {
+        [392, 494].forEach((f,i)=> tone(f, f, .3, "sine", .08, .3+i*.1, true));
+      }
+    },
+    holeWon(){ [392,523,659,784,1047].forEach((f,i)=> tone(f,f,.4,"triangle",.15,i*.08,false,true)); },
+    holeLost(){ [330,262].forEach((f,i)=> tone(f,f*.94,.5,"sine",.14,i*.16,false,true)); },
+    matchWin(){ [523,659,784,1047,1319,1568].forEach((f,i)=> tone(f,f,.55,"triangle",.16,i*.11,false,true)); },
+  };
+})();
+
+/* ---------- game state ---------- */
+let seed = 0, holeNo = 1, hl = null;
+let pts = [0, 0];                       // [me, rival]
+let myX = 0, myStrokes = 0, myDone = false, myHoled = false, myShots = [];
+let mPlayed = 0;
+let duel = false;
+let solo = false, botCfg = null;
+let ghost = null;                       // {shots, recs, total, idx, playedStrokes, x, done, holed}
+let pendingRecap = null;                // verdict of the duel hole, delivered with the next link
+let roleTag = "";                       // " · You chase" / " · You lead" in the HUD
+let mode = "boot";                      // title | incoming | aim | anim | holeOv | sendOv | matchOv
+let anim = null;                        // {rec, isGhost, t, pi, ei, fast}
+let selClub = "i";
+let drag = null;                        // {sx, sy, cx, cy}
+let shake = 0, skyPulse = 1, tGlobal = 0;
+let particles = [], trail = [], ghostTrail = [];
+
+/* ---------- HUD ---------- */
+function setBanner(txt){
+  const b = $("banner");
+  if (!txt){ b.classList.remove("on"); return; }
+  b.textContent = txt; b.classList.add("on");
+}
+let toastTimer = 0;
+function toast(msg){
+  const el = $("toast");
+  el.textContent = msg; el.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.classList.remove("on"), 2600);
+}
+function updateHUD(){
+  $("holeLbl").textContent = "Hole " + holeNo + " · Par " + (hl ? hl.par : "–") + roleTag;
+  $("strokeVal").innerHTML = "<b>" + myStrokes + "</b> / <i>" + (duel && ghost ? ghost.total : "–") + "</i>";
+  const w = hl ? hl.wind : 0;
+  const mag = Math.abs(w), reps = mag >= 15 ? 3 : mag >= 7 ? 2 : 1;
+  $("windVal").textContent = (w === 0 ? "\u00b7 0" : (w > 0 ? "\u2192" : "\u2190").repeat(reps) + " " + mag);
+  $("matchVal").innerHTML = "<b>" + pts[0] + "</b>–<i>" + pts[1] + "</i>";
+}
+function rivalName(){ return solo ? botCfg.name : "Your friend"; }
+function rivalShort(){ return solo ? botCfg.name.replace("The ", "") : "Friend"; }
+function trackEvent(name, params){ try{ if (window.gtag) window.gtag("event", name, params || {}); }catch(e){} }
+
+/* ---------- hole lifecycle ---------- */
+function startHole(n, ghostShots){
+  holeNo = n;
+  hl = makeHole(seed, n);
+  myX = hl.teeX; myStrokes = 0; myDone = false; myHoled = false; myShots = []; mPlayed = 0;
+  trail = []; ghostTrail = []; particles = [];
+  duel = !!ghostShots;
+  roleTag = duel ? (solo ? " \u00b7 vs " + rivalShort() : " \u00b7 You chase") : " \u00b7 You lead";
+  if (duel){
+    const seq = runSequence(hl, ghostShots);
+    ghost = {shots:ghostShots, recs:seq.recs, total:seq.strokes, holed:seq.holed,
+             idx:0, playedStrokes:0, x:hl.teeX, done:seq.recs.length === 0};
+  } else ghost = null;
+  updateHUD();
+  resize();
+  mode = "aim";
+  $("clubs").classList.add("on");
+  $("spins").classList.add("on");
+  $("aimHint").classList.add("on");
+  setTimeout(()=>$("aimHint").classList.remove("on"), 3800);
+  nextAction();
+}
+function suggestClub(){
+  const sf = surfAt(hl, myX), d = Math.abs(hl.holeX - myX);
+  if (sf === 3) return "p";            // on the green: putt
+  if (sf === 2) return "w";            // in the sand: wedge out
+  if (d < 180) return "w";             // short approach: high and soft
+  if (d < 430) return "i";             // mid game
+  return "d";                          // distance
+}
+function nextAction(){
+  if (duel && ghost && !ghost.done && (ghost.idx <= mPlayed || myDone)){
+    playGhostShot(myDone);
+    return;
+  }
+  if (!myDone){
+    mode = "aim";
+    selectClub(suggestClub());
+    selectSpin(0);
+    setBanner(duel ? "Your shot" : (mPlayed === 0 && pendingRecap ? "You lead hole " + holeNo + " \u2014 set the pace" : ""));
+    setTimeout(()=>setBanner(""), 1600);
+    return;
+  }
+  if (duel && ghost && !ghost.done){ playGhostShot(true); return; }
+  resolveHole();
+}
+function playGhostShot(fast){
+  const rec = ghost.recs[ghost.idx];
+  ghost.idx++;
+  ghost.playedStrokes += rec.hazard ? 2 : 1;
+  if (ghost.idx >= ghost.recs.length) ghost.done = true;
+  setBanner(rivalName() + " plays");
+  startAnim(rec, true, fast);
+}
+
+/* ---------- shot resolution ---------- */
+function fireShot(a10, power){
+  const shot = {c:selClub, a10, p:Math.round(power), s:(selClub === "p" ? 0 : selSpin)};
+  const rec = simShot(hl, myX, shot);
+  myShots.push(shot);
+  myStrokes += rec.hazard ? 2 : 1;
+  mPlayed++;
+  myX = rec.endX;
+  if (rec.holed){ myHoled = true; myDone = true; }
+  if (!myHoled && myStrokes >= PICKUP){ myStrokes = PICKUP; myDone = true; }
+  updateHUD();
+  AudioFX.swing(selClub, power, false);
+  buzz(12);
+  startAnim(rec, false, false);
+  trackEvent("shot", {club:selClub, hole:holeNo, spin:selSpin});
+}
+function startAnim(rec, isGhost, fast){
+  mode = "anim";
+  anim = {rec, isGhost, t:0, pi:0, ei:0, fast:!!fast};
+  if (isGhost) AudioFX.swing(ghost.shots[ghost.idx-1].c, ghost.shots[ghost.idx-1].p, true);
+  if (!isGhost) trail = []; else ghostTrail = [];
+}
+function endAnim(){
+  const {rec, isGhost} = anim;
+  AudioFX.rollOff();
+  anim = null;
+  if (isGhost){
+    ghost.x = rec.endX;
+    if (rec.hazard) toast(rivalName() + " found trouble — stroke and distance");
+    if (rec.holed) setBanner("");
+    setTimeout(nextAction, rec.holed ? 900 : 450);
+  } else {
+    if (rec.hazard) toast(rec.events.some(e=>e.type==="splash") ? "Splash — stroke and distance" : "Out of bounds — replay from here");
+    if (!myHoled && myDone) toast("Picked up at " + PICKUP + " strokes");
+    setTimeout(nextAction, rec.holed ? 900 : 350);
+  }
+}
+function resolveHole(){
+  $("clubs").classList.remove("on");
+  $("spins").classList.remove("on");
+  setBanner("");
+  if (!duel){
+    $("sendTitle").textContent = "Hole " + holeNo + " in " + myStrokes + (myStrokes === 1 ? " stroke" : " strokes");
+    $("sendSub").textContent = "Send the link. Your friend will watch every shot you played — and try to beat it."
+      + (pendingRecap ? " The hole " + pendingRecap.hole + " verdict rides along." : "");
+    mode = "sendOv"; showOv("sendOv");
+    trackEvent("lead_hole_done", {hole:holeNo, strokes:myStrokes});
+    return;
+  }
+  const gs = ghost.total, ms = myStrokes;
+  let verdict, cls;
+  if (ms < gs){ pts[0] += 2; verdict = "Hole won"; cls = "win"; AudioFX.holeWon(); AudioFX.applause(false); buzz([30,50,30,50,140]); skyPulse = 2.4; }
+  else if (ms > gs){ pts[1] += 2; verdict = "Hole lost"; cls = "loss"; AudioFX.holeLost(); buzz(60); }
+  else { pts[0] += 1; pts[1] += 1; verdict = "Hole halved"; cls = "halve"; AudioFX.tick(); }
+  pendingRecap = {hole:holeNo, mine:ms, theirs:gs};
+  updateHUD();
+  $("holeOvKicker").textContent = "Hole " + holeNo + " · Par " + hl.par;
+  const v = $("holeOvVerdict"); v.textContent = verdict; v.className = "ovBig " + cls;
+  $("holeOvStrokes").innerHTML = "You <b>" + ms + "</b> · " + rivalShort() + " <i>" + gs + "</i>";
+  $("holeOvMatch").innerHTML = "<b>" + pts[0] + "</b> – <i>" + pts[1] + "</i>";
+  $("holeOvNote").textContent = holeNo >= HOLES_PER_MATCH ? "" :
+    (solo ? botCfg.name + " is already on the next tee." : "Your friend sees this verdict when your next challenge arrives.");
+  $("btnNext").textContent = holeNo >= HOLES_PER_MATCH ? "Settle the feud" :
+    (solo ? "Next \u2014 hole " + (holeNo + 1) : "Now you lead hole " + (holeNo + 1));
+  mode = "holeOv"; showOv("holeOv");
+  trackEvent("duel_hole_done", {hole:holeNo, mine:ms, ghost:gs});
+}
+function finishMatch(iFinished){
+  let verdict;
+  if (pts[0] > pts[1]){ verdict = "You win the feud"; AudioFX.matchWin(); AudioFX.applause(true); buzz([40,60,40,60,200]); skyPulse = 2.8; }
+  else if (pts[0] < pts[1]){ verdict = "The feud is lost"; AudioFX.holeLost(); }
+  else { verdict = "Feud halved"; }
+  $("matchVerdict").textContent = verdict;
+  $("matchFinal").innerHTML = "<b>" + pts[0] + "</b> – <i>" + pts[1] + "</i>";
+  $("matchSub").textContent = pts[0] === pts[1] ? "Nine holes and nothing between you. Only a rematch can settle this." :
+    "Nine holes on the links. " + (pts[0] > pts[1] ? "You rule the links." : (solo ? botCfg.name + " rules the links \u2014 for now." : "They rule the links \u2014 for now."));
+  $("btnVerdict").style.display = iFinished ? "" : "none";
+  mode = "matchOv"; showOv("matchOv");
+  trackEvent("match_over", {me:pts[0], them:pts[1]});
+}
+function showOv(id){
+  document.querySelectorAll(".ov").forEach(o=>o.classList.remove("on"));
+  if (id) $(id).classList.add("on");
+}
+
+/* ---------- solo mode: the house bots ----------
+   Tuned against the real sim (40 seeds x 9 holes each):
+   Rookie ~ +0.4 vs par, Pro ~ par, Legend ~ -0.7 vs par. */
+const BOTS = {
+  r:{name:"The Rookie", aim:45, pow:14, pick:60, tgt:300, bl:0.30},
+  p:{name:"The Pro",    aim:35, pow:10, pick:40, tgt:200, bl:0.15},
+  l:{name:"The Legend", aim:25, pow:8,  pick:40, tgt:60,  bl:0.0},
+};
+function botClub(hl, x){
+  const sf = surfAt(hl, x), d = Math.abs(hl.holeX - x);
+  if (sf === 3) return "p";
+  if (sf === 2) return "w";
+  if (d < 180) return "w";
+  if (d < 430) return "i";
+  return "d";
+}
+function botScoreRec(hl, rec, putt, tgt, shortPutt){
+  if (rec.holed){
+    if (putt && shortPutt) return 1e9;               /* short putts: the bot makes these */
+    const off = Math.abs(hl.holeX - tgt);            /* long-range hole-outs only happen if it was aiming right */
+    return -off * (putt ? 1.2 : 1) + (putt ? 45 : 35);
+  }
+  const endDist = Math.abs(rec.endX - tgt);
+  const sf = surfAt(hl, rec.endX);
+  let s = -endDist;
+  if (rec.hazard) s -= 500;
+  if (sf === 1) s -= 45;
+  if (sf === 2) s -= 110;
+  if (sf === 3) s += 35;
+  return s;
+}
+function botPickShot(hl, x, rnd){
+  const c = botClub(hl, x);
+  const club = CLUBS[c];
+  const dir = hl.holeX >= x ? 1 : -1;
+  const tgt = hl.holeX + (rnd() - 0.5) * 2 * botCfg.tgt * (club.putt ? 0.35 : 1);
+  let best = null, bestScore = -Infinity;
+  if (club.putt){
+    const shortPutt = Math.abs(hl.holeX - x) <= 120;
+    const a10 = dir === 1 ? 0 : 1800;
+    for (let p = 2; p <= 100; p += 2){
+      const rec = simShot(hl, x, {c, a10, p, s:0});
+      const sc = botScoreRec(hl, rec, true, tgt, shortPutt) + (rnd() - 0.5) * 2 * botCfg.pick * 0.4;
+      if (sc > bestScore){ bestScore = sc; best = {c, a10, p, s:0}; }
+    }
+    const jit = Math.round((rnd() - 0.5) * 2 * botCfg.pow);
+    const jp = clamp(best.p + jit, 1, 100);
+    const tryRec = simShot(hl, x, {c, a10: best.a10, p: jp, s:0});
+    if (!tryRec.hazard) best.p = jp;
+    return best;
+  }
+  const d = Math.abs(hl.holeX - x);
+  const spins = d < 430 ? [1, 0, -1] : [0];
+  const [lo, hi] = club.loft;
+  for (let ei = 0; ei <= 6; ei++){
+    const elev = lo + (hi - lo) * ei / 6;
+    const deg = dir === 1 ? elev : 180 - elev;
+    const a10 = ((Math.round(deg * 10) % 3600) + 3600) % 3600;
+    for (let p = 20; p <= 100; p += 8){
+      for (const s of spins){
+        const rec = simShot(hl, x, {c, a10, p, s});
+        const sc = botScoreRec(hl, rec, false, tgt, false) + (rnd() - 0.5) * 2 * botCfg.pick;
+        if (sc > bestScore){ bestScore = sc; best = {c, a10, p, s}; }
+      }
+    }
+  }
+  /* human-ish error: nudge the chosen shot */
+  const bestRec = simShot(hl, x, best);
+  const blunder = rnd() < botCfg.bl;                /* a shot the bot just gets wrong */
+  const mul = blunder ? 2.4 : 1;
+  const aJit = Math.round((rnd() - 0.5) * 2 * botCfg.aim * mul);
+  const pJit = Math.round((rnd() - 0.5) * 2 * botCfg.pow * mul);
+  let elev = best.a10 <= 900 ? best.a10 / 10 : 180 - best.a10 / 10;
+  elev = clamp(elev + aJit / 10, lo, hi);
+  const deg2 = (best.a10 <= 900 || best.a10 >= 2700) ? elev : 180 - elev;
+  const jShot = {c, a10: ((Math.round(deg2 * 10) % 3600) + 3600) % 3600, p: clamp(best.p + pJit, 1, 100), s: best.s};
+  const jRec = simShot(hl, x, jShot);
+  if (!blunder && jRec.hazard && !bestRec.hazard) return best;   /* a careful player backs off the risky miss */
+  return jShot;
+}
+function botPlayHole(seed, hole){
+  const bhl = makeHole(seed, hole);
+  let x = bhl.teeX, strokes = 0;
+  const shots = [];
+  let rng = hash32(seed ^ Math.imul(hole, 0xB07B07) ^ 0x5EED0);
+  const rnd = ()=>{ rng = hash32(rng + 0x9e3779b9); return rng / 4294967296; };
+  while (strokes < PICKUP){
+    const shot = botPickShot(bhl, x, rnd);
+    const rec = simShot(bhl, x, shot);
+    shots.push(shot);
+    strokes += rec.hazard ? 2 : 1;
+    x = rec.endX;
+    if (rec.holed) break;
+  }
+  return shots;
+}
+
+function startSolo(k){
+  AudioFX.ensure(); AudioFX.select();
+  solo = true; botCfg = BOTS[k];
+  seed = (Math.random()*4294967296) >>> 0;
+  pts = [0,0]; pendingRecap = null;
+  showOv(null); startSoloHole(1);
+  trackEvent("solo_start", {bot:k});
+}
+function startSoloHole(n){ startHole(n, botPlayHole(seed, n)); }
+
+/* ---------- share ---------- */
+/* Duel links lead to the game's page on Skerry Arcade (/<game>/#...), which starts the game with the link's state. */
+function linkBase(){
+  const m = location.pathname.match(/^(.*)\/play\/([^\/]+)\/[^\/]*$/);
+  return location.origin + (m ? m[1] + "/" + m[2] + "/" : location.pathname);
+}
+function buildChallengeURL(){
+  let h = encodeGhost(seed, holeNo, myShots) + "&" + encodeMatch([pts[1], pts[0]]);
+  if (pendingRecap) h += "&" + encodeRecap({hole:pendingRecap.hole, you:pendingRecap.theirs, them:pendingRecap.mine});
+  return linkBase() + "#" + h;
+}
+function buildFinalURL(){
+  let h = encodeMatch([pts[1], pts[0]]) + "&f=1";
+  if (pendingRecap) h += "&" + encodeRecap({hole:pendingRecap.hole, you:pendingRecap.theirs, them:pendingRecap.mine});
+  return linkBase() + "#" + h;
+}
+async function shareURL(url, text, kind){
+  if (navigator.share){
+    try{
+      await navigator.share({title:"GolfFeud", text, url});
+      trackEvent("link_shared", {kind:kind||"challenge", method:"webshare", ok:1});
+      return;
+    }catch(e){
+      if (e && e.name === "AbortError"){
+        trackEvent("link_shared", {kind:kind||"challenge", method:"webshare", ok:0});
+        return; // user cancelled the share sheet — don't silently copy instead
+      }
+    }
+  }
+  try{
+    await navigator.clipboard.writeText(text + " " + url);
+    toast("Link copied — send it to your friend");
+    trackEvent("link_shared", {kind:kind||"challenge", method:"clipboard", ok:1});
+  }
+  catch(e){
+    location.hash = url.split("#")[1];
+    toast("Link is in the address bar");
+    trackEvent("link_shared", {kind:kind||"challenge", method:"hashbar", ok:1});
+  }
+}
+
+/* ---------- input: SNOWFEUD slingshot draw ---------- */
+const CANCEL_ZONE_PX = 64;
+function inCancelZone(clientY){ return clientY > window.innerHeight - CANCEL_ZONE_PX; }
+function selectClub(c){
+  selClub = c;
+  const sug = hl ? suggestClub() : null;
+  document.querySelectorAll(".club").forEach(el=>{
+    el.classList.toggle("sel", el.dataset.c === c);
+    el.classList.toggle("hint", el.dataset.c === sug && sug !== c);
+  });
+}
+document.querySelectorAll(".club").forEach(el=>{
+  el.addEventListener("pointerdown", e=>{ e.stopPropagation(); });
+  el.addEventListener("click", e=>{
+    e.stopPropagation(); selectClub(el.dataset.c); AudioFX.select(); buzz(6);
+  });
+});
+let selSpin = 0;
+function selectSpin(s){
+  selSpin = s;
+  document.querySelectorAll(".spinBtn").forEach(el=>
+    el.classList.toggle("sel", parseInt(el.dataset.s, 10) === s));
+}
+document.querySelectorAll(".spinBtn").forEach(el=>{
+  el.addEventListener("pointerdown", e=>{ e.stopPropagation(); });
+  el.addEventListener("click", e=>{
+    e.stopPropagation(); selectSpin(parseInt(el.dataset.s, 10)); AudioFX.select(); buzz(6);
+  });
+});
+function dragToShot(){
+  const dx = drag.sx - drag.cx, dy = drag.sy - drag.cy;   // slingshot: pull back
+  const len = Math.sqrt(dx*dx + dy*dy);
+  const p = Math.max(0, Math.min(100, Math.round((len - 14) / 1.5)));
+  const club = CLUBS[selClub];
+  let deg;
+  if (club.putt){
+    deg = dx >= 0 ? 0 : 180;
+  } else {
+    let a = Math.atan2(-dy, dx) * 180 / Math.PI;          // -180..180, up positive
+    const dir = (a > 90 || a < -90) ? -1 : 1;             // shooting left or right
+    let elev = dir === 1 ? a : (a >= 0 ? 180 - a : -180 - a);
+    elev = clamp(elev, club.loft[0], club.loft[1]);       // the club decides the loft
+    deg = dir === 1 ? elev : 180 - elev;
+    if (deg < 0) deg += 360;
+  }
+  return {a10: Math.round(deg*10) % 3600, p};
+}
+window.addEventListener("pointerdown", e=>{
+  if (e.target.closest && (e.target.closest(".ov") || e.target.closest(".club") || e.target.closest(".spinBtn"))) return;
+  e.preventDefault();
+  AudioFX.ensure();
+  if (mode === "aim"){
+    drag = {sx:e.clientX, sy:e.clientY, cx:e.clientX, cy:e.clientY};
+    $("cancelZone").classList.add("hint");
+  }
+}, {passive:false});
+window.addEventListener("pointermove", e=>{
+  if (drag && mode === "aim"){
+    e.preventDefault();
+    drag.cx = e.clientX; drag.cy = e.clientY;
+    drag.inCancel = inCancelZone(e.clientY);
+    $("cancelZone").classList.toggle("on", drag.inCancel);
+    const shot = dragToShot();
+    AudioFX.drawUpdate(shot.p / 100);
+  }
+}, {passive:false});
+document.addEventListener("touchmove", e=>{ if (drag && mode === "aim") e.preventDefault(); }, {passive:false});
+document.addEventListener("touchstart", e=>{ if (mode === "aim" && e.touches.length > 1) e.preventDefault(); }, {passive:false});
+window.addEventListener("pointerup", e=>{
+  if (drag && mode === "aim"){
+    const cancelled = inCancelZone(e.clientY);
+    const shot = dragToShot();
+    const wasDrag = shot.p > 4 && !cancelled;
+    drag = null;
+    AudioFX.drawStop();
+    $("cancelZone").classList.remove("on");
+    $("cancelZone").classList.remove("hint");
+    if (wasDrag) fireShot(shot.a10, shot.p);
+    else if (cancelled){ AudioFX.tick(); buzz(4); }
+  } else { drag = null; }
+}, {passive:true});
+window.addEventListener("pointercancel", ()=>{
+  drag = null; AudioFX.drawStop();
+  $("cancelZone").classList.remove("on");
+  $("cancelZone").classList.remove("hint");
+}, {passive:true});
+window.addEventListener("contextmenu", e=>e.preventDefault());
+
+/* ---------- buttons ---------- */
+$("btnSoloOpen").addEventListener("click", ()=>{ AudioFX.ensure(); AudioFX.select(); showOv("soloOv"); });
+$("btnSoloBack").addEventListener("click", ()=>{ AudioFX.select(); showOv("titleOv"); });
+$("btnBotR").addEventListener("click", ()=>startSolo("r"));
+$("btnBotP").addEventListener("click", ()=>startSolo("p"));
+$("btnBotL").addEventListener("click", ()=>startSolo("l"));
+$("btnTee").addEventListener("click", ()=>{
+  AudioFX.ensure(); AudioFX.select();
+  solo = false; botCfg = null;
+  seed = (Math.random()*4294967296) >>> 0;
+  pts = [0,0]; pendingRecap = null;
+  showOv(null); startHole(1, null);
+  trackEvent("match_start");
+});
+$("btnPlay").addEventListener("click", ()=>{
+  AudioFX.ensure(); AudioFX.select();
+  solo = false; botCfg = null;
+  showOv(null); startHole(pendingIncoming.hole, pendingIncoming.shots);
+  trackEvent("challenge_accepted", {hole:pendingIncoming.hole});
+});
+$("btnNext").addEventListener("click", ()=>{
+  AudioFX.select();
+  showOv(null);
+  if (holeNo >= HOLES_PER_MATCH) finishMatch(solo ? false : true);
+  else if (solo) startSoloHole(holeNo + 1);
+  else startHole(holeNo + 1, null);
+});
+$("btnSend").addEventListener("click", ()=>{
+  const dist = holeNo === 1 && !pendingRecap ? "The feud begins. " : "";
+  shareURL(buildChallengeURL(), "⛳ GOLFFEUD — " + dist + "I went round hole " + holeNo + " in " + myStrokes + ". Beat it:", "challenge");
+  trackEvent("challenge_sent", {hole:holeNo, first:(holeNo === 1 && !pendingRecap) ? 1 : 0});
+});
+$("btnVerdict").addEventListener("click", ()=>{
+  shareURL(buildFinalURL(), "⛳ GOLFFEUD — the feud is settled. See the verdict:", "final");
+  trackEvent("final_sent", {me:pts[0], them:pts[1]});
+});
+$("btnRematch").addEventListener("click", ()=>{
+  AudioFX.select();
+  history.replaceState(null, "", location.pathname);
+  seed = (Math.random()*4294967296) >>> 0;
+  pts = [0,0]; pendingRecap = null;
+  showOv(null);
+  if (solo) startSoloHole(1); else startHole(1, null);
+  trackEvent("rematch");
+});
+
+/* ---------- particles ---------- */
+function spawnBurst(x, y, n, c1, c2, spread){
+  for (let i = 0; i < n; i++){
+    const a = Math.random()*6.283, v = 30 + Math.random()*(spread||220);
+    particles.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 50,
+      life:.5+Math.random()*.7, t:0, r:1.5+Math.random()*3, c:Math.random()<.5?c1:c2});
+  }
+}
+function spawnSplash(x, y){
+  for (let i = 0; i < 22; i++){
+    const a = -Math.PI/2 + (Math.random()-.5)*1.6, v = 80+Math.random()*220;
+    particles.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, life:.6+Math.random()*.5, t:0,
+      r:1.5+Math.random()*2.5, c:"#5FA8E8", grav:true});
+  }
+}
+
+/* ---------- score call ---------- */
+function scoreTerm(strokes, par){
+  if (strokes === 1) return "ACE!";
+  const d = strokes - par;
+  if (d <= -3) return "ALBATROSS!";
+  if (d === -2) return "EAGLE!";
+  if (d === -1) return "BIRDIE!";
+  if (d === 0) return "PAR";
+  if (d === 1) return "BOGEY";
+  if (d === 2) return "DOUBLE BOGEY";
+  return "+" + d;
+}
+let scoreCallTimer = 0;
+function showScoreCall(strokes, par, isGhost){
+  const el = $("scoreCall");
+  const d = strokes - par;
+  el.textContent = scoreTerm(strokes, par);
+  if (isGhost){
+    const sub = document.createElement("span");
+    sub.className = "sub"; sub.textContent = "YOUR FRIEND";
+    el.appendChild(sub);
+  }
+  el.className = (isGhost ? "ghostCall" : (strokes === 1 || d < 0) ? "great" : d === 0 ? "even" : "over");
+  void el.offsetWidth;                    // restart the animation
+  el.classList.add("pop");
+  clearTimeout(scoreCallTimer);
+  scoreCallTimer = setTimeout(()=>{ el.classList.remove("pop"); el.textContent = ""; }, 1750);
+}
+
+/* ---------- animation events ---------- */
+function fireAnimEvents(a){
+  const rec = a.rec, evs = rec.events;
+  while (a.ei < evs.length && evs[a.ei].t <= a.t){
+    const e = evs[a.ei++]; const g = a.isGhost;
+    if (e.type === "bounce"){
+      AudioFX.bounce(e.sf, e.sp, g);
+      if (e.sp > 90 && !g) buzz(e.sp > 220 ? 18 : 9);
+      if (e.sf === 2) spawnBurst(e.x, e.y+3, 12, "#E8D5A3", "#D9BE7F", 90);        // sand cloud
+      else if (e.sp > 60) spawnBurst(e.x, e.y+3, 6, "#A7E4A0", "#7CC96F", 70);     // turf chip
+      if (e.sp > 260 && !reducedMotion) shake = Math.min(7, e.sp/70);
+    }
+    else if (e.type === "splash"){ AudioFX.splash(g); spawnSplash(e.x, e.y); if (!g) buzz(70); }
+    else if (e.type === "ob"){ AudioFX.lip(g); if (!g) buzz(50); }
+    else if (e.type === "lip"){ AudioFX.lip(g); if (!g) buzz(14); }
+    else if (e.type === "pin"){ AudioFX.pin(g); spawnBurst(e.x, e.y, 5, "#E24C4C", "#F5A3A3", 60); }
+    else if (e.type === "holed"){
+      AudioFX.holed(!g);
+      if (!g){ buzz([40,60,40,60,120]); skyPulse = Math.max(skyPulse, 2.2);
+        spawnBurst(e.x, e.y-6, 34, "#FFFFFF", "#8FE29B", 260);
+        showScoreCall(myStrokes, hl.par, false);
+        if (myStrokes <= hl.par - 1) AudioFX.applause(myStrokes <= hl.par - 2); }
+      else { spawnBurst(e.x, e.y-6, 14, "#8B5CF6", "#C9A6F5", 160);
+        showScoreCall(ghost.playedStrokes, hl.par, true); }
+    }
+  }
+}
+
+/* ---------- rendering: the whole hole on screen, SNOWFEUD style ---------- */
+let VW = 0, VH = 0, SC = 1, OX = 0, OY = 0, DPR = 1;
+let camY = 0, camYT = 0, worldVisH = H;
+function resize(){
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  VW = window.innerWidth; VH = window.innerHeight;
+  canvas.width = Math.round(VW*DPR); canvas.height = Math.round(VH*DPR);
+  ctx2.setTransform(DPR,0,0,DPR,0,0);
+  const w = hl ? hl.W : 1150;
+  /* the course always spans the full screen width */
+  SC = VW / w;
+  OX = 0;
+  const avail = Math.max(140, VH - 100);      // space above the club bar
+  worldVisH = avail / SC;                     // world units that fit vertically
+  if (worldVisH >= H){
+    OY = Math.max(10, (avail - H*SC)/2);      // whole world fits: center it
+    camY = camYT = 0;
+  } else {
+    OY = 0;                                   // taller than the screen: camera pans
+    camYT = clamp(camYT, 0, H - worldVisH);
+    camY = clamp(camY, 0, H - worldVisH);
+  }
+}
+window.addEventListener("resize", resize); resize();
+function sx(x){ return OX + x*SC; }
+function sy(y){ return OY + (y - camY)*SC; }
+
+function drawSky(){
+  const pulse = skyPulse;
+  const g = ctx2.createLinearGradient(0,0,0,VH);
+  g.addColorStop(0, "#5FB2E8"); g.addColorStop(.55, "#8FCCF2"); g.addColorStop(1, "#D6EDFA");
+  ctx2.fillStyle = g; ctx2.fillRect(0,0,VW,VH);
+  /* sun with celebration flare */
+  const sunX = VW*.82, sunY = VH*.13;
+  const rg = ctx2.createRadialGradient(sunX,sunY,4,sunX,sunY,90+(pulse-1)*120);
+  rg.addColorStop(0,"rgba(255,246,214,.95)");
+  rg.addColorStop(.25,"rgba(255,236,170," + (.5+(pulse-1)*.3) + ")");
+  rg.addColorStop(1,"rgba(255,236,170,0)");
+  ctx2.fillStyle = rg; ctx2.fillRect(sunX-220,sunY-220,440,440);
+  ctx2.fillStyle = "#FFF6D6";
+  ctx2.beginPath(); ctx2.arc(sunX,sunY,22,0,6.29); ctx2.fill();
+  /* drifting clouds */
+  if (hl && !reducedMotion){
+    ctx2.fillStyle = "rgba(255,255,255,.85)";
+    for (let i = 0; i < 4; i++){
+      const speed = 6 + h01(hl.hs,i,88)*8;
+      const cw = 70 + h01(hl.hs,i,89)*90;
+      const cx = ((h01(hl.hs,i,90)*(VW+cw*2) + tGlobal*speed) % (VW+cw*2)) - cw;
+      const cy = VH*(.08 + h01(hl.hs,i,91)*.2);
+      ctx2.beginPath();
+      ctx2.ellipse(cx, cy, cw*.5, 13, 0, 0, 6.29);
+      ctx2.ellipse(cx-cw*.22, cy+5, cw*.3, 10, 0, 0, 6.29);
+      ctx2.ellipse(cx+cw*.24, cy+4, cw*.34, 11, 0, 0, 6.29);
+      ctx2.fill();
+    }
+  }
+  /* distant hills + treeline */
+  if (hl){
+    ctx2.beginPath(); ctx2.moveTo(0, VH);
+    for (let px = 0; px <= VW; px += 10){
+      const wx = px/Math.max(SC,.0001);
+      const y = sy(H*.42 + Math.sin(wx*.005 + hl.hs%7) * 26);
+      ctx2.lineTo(px, y);
+    }
+    ctx2.lineTo(VW, VH); ctx2.closePath();
+    ctx2.fillStyle = "#9CCB7A"; ctx2.fill();
+    ctx2.beginPath(); ctx2.moveTo(0, VH);
+    for (let px = 0; px <= VW; px += 7){
+      const wx = px/Math.max(SC,.0001);
+      const y = sy(H*.5 + Math.sin(wx*.012 + 2) * 10 - Math.abs(Math.sin(wx*.09 + hl.hs%13))*14);
+      ctx2.lineTo(px, y);
+    }
+    ctx2.lineTo(VW, VH); ctx2.closePath();
+    ctx2.fillStyle = "#4E8A46"; ctx2.fill();
+  }
+}
+function drawTerrain(){
+  /* the landscape runs edge to edge: extend the ground line past the course */
+  const wx0 = Math.floor((0 - OX)/SC/3)*3 - 3;
+  const wx1 = Math.ceil((VW - OX)/SC/3)*3 + 3;
+  /* grass body */
+  ctx2.beginPath();
+  ctx2.moveTo(sx(wx0), VH+2);
+  for (let x = wx0; x <= wx1; x += 3) ctx2.lineTo(sx(x), sy(groundY(hl, x)));
+  ctx2.lineTo(sx(wx1), VH+2); ctx2.closePath();
+  const g = ctx2.createLinearGradient(0, sy(H*.45), 0, VH);
+  g.addColorStop(0, "#63B95E"); g.addColorStop(.3, "#3E9245"); g.addColorStop(1, "#1E5A2E");
+  ctx2.fillStyle = g; ctx2.fill();
+  /* fill below the world on tall screens */
+  const wb = sy(H);
+  if (wb < VH){ ctx2.fillStyle = "#1E5A2E"; ctx2.fillRect(0, wb - 1, VW, VH - wb + 2); }
+  /* surface coats (plain grass beyond the course boundary) */
+  for (let x = wx0; x <= wx1; x += 3){
+    if (x < 0 || x > hl.W) continue;
+    const sf = surfAt(hl, x);
+    const gx = sx(x), gy = sy(groundY(hl, x));
+    if (sf === 0){
+      if (((x/32)|0) % 2 === 0){ ctx2.fillStyle = "rgba(255,255,255,.07)"; ctx2.fillRect(gx, gy, 3.2*SC+1, 26*SC); } // mow stripes
+    } else if (sf === 1){
+      ctx2.fillStyle = "rgba(16,58,24,.42)"; ctx2.fillRect(gx, gy-1, 3.2*SC+1, 9*SC);                                 // rough shadow
+      if (((x/5)|0) % 3 === 0){ ctx2.fillStyle = "#2E7233"; ctx2.fillRect(gx, gy-3.5*SC, 1.4, 4*SC); }                // tufts
+    } else if (sf === 2){
+      ctx2.fillStyle = "#E8D5A3"; ctx2.fillRect(gx, gy-1, 3.2*SC+1, 7*SC);                                            // sand
+      if (((x/4)|0) % 3 === 0){ ctx2.fillStyle = "#D9BE7F"; ctx2.fillRect(gx+1, gy+2, 1.3, 1.3); }
+    } else {
+      ctx2.fillStyle = ((x/16|0) % 2 === 0) ? "#7ED07B" : "#6BC168";                                                  // striped green
+      ctx2.fillRect(gx, gy-1, 3.2*SC+1, 6*SC);
+    }
+  }
+  /* crisp light edge along the turf, full width */
+  ctx2.beginPath();
+  for (let x = wx0; x <= wx1; x += 3){
+    const p = [sx(x), sy(groundY(hl, x))];
+    x === wx0 ? ctx2.moveTo(p[0], p[1]) : ctx2.lineTo(p[0], p[1]);
+  }
+  ctx2.strokeStyle = "rgba(255,255,255,.5)"; ctx2.lineWidth = 1.2; ctx2.stroke();
+  /* white out-of-bounds stakes mark the edge of the course */
+  ctx2.fillStyle = "#F7F4E8";
+  for (const bx of [8, hl.W - 8]){
+    if (bx*SC + OX < -10 || bx*SC + OX > VW + 10) continue;
+    const px = sx(bx), py = sy(groundY(hl, bx));
+    const hgt = Math.max(9, 15*SC);
+    ctx2.fillRect(px - 1.3, py - hgt, 2.6, hgt);
+    ctx2.fillRect(px - 2.6, py - hgt, 5.2, 2.2);
+  }
+  /* ponds */
+  for (const p of hl.ponds){
+    ctx2.beginPath();
+    let started = false;
+    for (let x = Math.max(0,p.x0); x <= Math.min(hl.W,p.x1); x += 3){
+      if (groundY(hl, x) > p.wy){
+        if (!started){ ctx2.moveTo(sx(x), sy(p.wy)); started = true; }
+        ctx2.lineTo(sx(x), sy(groundY(hl,x)));
+      }
+    }
+    if (!started) continue;
+    ctx2.lineTo(sx(Math.min(hl.W,p.x1)), sy(p.wy)); ctx2.closePath();
+    const wg = ctx2.createLinearGradient(0, sy(p.wy), 0, sy(p.wy+70));
+    wg.addColorStop(0, "#4D9FE0"); wg.addColorStop(1, "#1E5C96");
+    ctx2.fillStyle = wg; ctx2.fill();
+    ctx2.strokeStyle = "rgba(255,255,255,.65)"; ctx2.lineWidth = 1.4;
+    ctx2.beginPath();
+    for (let x = p.x0+6; x < p.x1-6; x += 26){
+      if (groundY(hl, x) < p.wy + 5) continue;      // only over actual water
+      const wx = sx(x + Math.sin(tGlobal*2+x)*3);
+      ctx2.moveTo(wx, sy(p.wy)+2.5); ctx2.lineTo(wx+9*SC, sy(p.wy)+2.5);
+    }
+    ctx2.stroke();
+  }
+  /* tee markers */
+  const tx = sx(hl.teeX), ty = sy(groundY(hl, hl.teeX));
+  ctx2.fillStyle = "#F7F4E8";
+  ctx2.beginPath(); ctx2.arc(tx-7*SC, ty-2, Math.max(1.6,2.2*SC), 0, 6.29); ctx2.arc(tx+7*SC, ty-2, Math.max(1.6,2.2*SC), 0, 6.29); ctx2.fill();
+  /* the cup + pin with red flag */
+  const cx = sx(hl.holeX), cy = sy(groundY(hl, hl.holeX));
+  ctx2.fillStyle = "#123018"; ctx2.fillRect(cx - CUP_R*SC*.75, cy-1, CUP_R*1.5*SC*.75, Math.max(6, 11*SC));
+  ctx2.fillStyle = "#F7F4E8";
+  ctx2.fillRect(cx - CUP_R*SC*.75 - 1.2, cy-2, 2.4, 2.4); ctx2.fillRect(cx + CUP_R*SC*.75 - 1.2, cy-2, 2.4, 2.4);
+  ctx2.strokeStyle = "#F7F4E8"; ctx2.lineWidth = Math.max(1.4, 2*SC);
+  ctx2.beginPath(); ctx2.moveTo(cx, cy-1); ctx2.lineTo(cx, cy - FLAG_H*SC); ctx2.stroke();
+  const wob = Math.sin(tGlobal*3) * 2 + hl.wind*.14;
+  ctx2.fillStyle = "#E24C4C";
+  ctx2.beginPath();
+  ctx2.moveTo(cx, cy - FLAG_H*SC);
+  ctx2.lineTo(cx + (17 + wob)*Math.max(.7,SC), cy - FLAG_H*SC + 6*Math.max(.7,SC));
+  ctx2.lineTo(cx, cy - FLAG_H*SC + 12*Math.max(.7,SC));
+  ctx2.closePath(); ctx2.fill();
+}
+function ballR(){ return Math.max(3.2, BALL_R*SC*.9); }
+function drawBall(x, y, isGhost){
+  const bx = sx(x), by = sy(y);
+  /* contact shadow */
+  const gy = sy(groundY(hl, x));
+  const h = clamp((gy - by)/(140*SC), 0, 1);
+  ctx2.globalAlpha = .28*(1-h*.7);
+  ctx2.fillStyle = "#123018";
+  ctx2.beginPath(); ctx2.ellipse(bx, gy+1.5, ballR()*(1+h*1.6), ballR()*.4, 0, 0, 6.29); ctx2.fill();
+  ctx2.globalAlpha = 1;
+  if (isGhost){
+    ctx2.globalAlpha = .62;
+    ctx2.fillStyle = "#8B5CF6";
+    ctx2.beginPath(); ctx2.arc(bx, by, ballR(), 0, 6.29); ctx2.fill();
+    ctx2.globalAlpha = .22;
+    ctx2.beginPath(); ctx2.arc(bx, by, ballR()*1.9, 0, 6.29); ctx2.fill();
+    ctx2.globalAlpha = 1;
+  } else {
+    ctx2.fillStyle = "#FFFFFF";
+    ctx2.beginPath(); ctx2.arc(bx, by, ballR(), 0, 6.29); ctx2.fill();
+    ctx2.fillStyle = "rgba(18,48,24,.28)";
+    ctx2.beginPath(); ctx2.arc(bx+ballR()*.3, by+ballR()*.3, ballR()*.4, 0, 6.29); ctx2.fill();
+  }
+}
+function drawAim(t){
+  const bx = sx(myX), by = sy(groundY(hl, myX) - BALL_R);
+  /* pulsing marker on the active ball, SNOWFEUD-style */
+  ctx2.fillStyle = "#FFFFFF"; ctx2.globalAlpha = .45 + .3*Math.sin(t*4);
+  ctx2.beginPath(); ctx2.arc(bx, by, ballR()*1.9, 0, 6.29); ctx2.fill();
+  ctx2.globalAlpha = 1;
+  if (!drag){
+    /* swing grip: you can start the pull HERE — or anywhere on screen */
+    const gx = VW*0.5, gy = Math.min(VH - 150, Math.max(90, (VH - 100)*0.52));
+    const pulse = .35 + .2*Math.sin(t*2.6);
+    ctx2.strokeStyle = "rgba(255,255,255," + pulse + ")";
+    ctx2.lineWidth = 2; ctx2.setLineDash([6,7]);
+    ctx2.beginPath(); ctx2.arc(gx, gy, 26 + 2*Math.sin(t*2.6), 0, 6.29); ctx2.stroke();
+    ctx2.setLineDash([]);
+    ctx2.fillStyle = "rgba(255,255,255," + (pulse + .25) + ")";
+    ctx2.beginPath(); ctx2.arc(gx, gy, 3.4, 0, 6.29); ctx2.fill();
+    ctx2.font = "700 10px 'JetBrains Mono', monospace"; ctx2.textAlign = "center";
+    ctx2.fillStyle = "rgba(255,255,255," + (pulse + .3) + ")";
+    ctx2.fillText("DRAG TO SWING", gx, gy + 44);
+    ctx2.fillStyle = "rgba(255,255,255," + (pulse + .1) + ")";
+    ctx2.font = "500 9px 'JetBrains Mono', monospace";
+    ctx2.fillText("here or anywhere", gx, gy + 58);
+    return;
+  }
+  const shot = dragToShot();
+  if (shot.p <= 4) return;
+  if (drag.inCancel){
+    /* in the cancel zone: no shot will fire — say it where the player is looking */
+    ctx2.strokeStyle = "rgba(255,155,155,.3)"; ctx2.lineWidth = 2;
+    ctx2.beginPath(); ctx2.moveTo(bx, by);
+    ctx2.lineTo(bx + (drag.cx - drag.sx), by + (drag.cy - drag.sy));
+    ctx2.stroke();
+    ctx2.font = "700 15px 'JetBrains Mono', monospace"; ctx2.textAlign = "center";
+    ctx2.fillStyle = "#FF9B9B";
+    ctx2.shadowColor = "rgba(0,0,0,.6)"; ctx2.shadowBlur = 5;
+    ctx2.fillText("✕ RELEASE TO CANCEL", bx, by - 30);
+    ctx2.shadowBlur = 0;
+    return;
+  }
+  /* the pull line */
+  ctx2.strokeStyle = "rgba(255,255,255,.4)"; ctx2.lineWidth = 2;
+  ctx2.beginPath(); ctx2.moveTo(bx, by);
+  ctx2.lineTo(bx + (drag.cx - drag.sx), by + (drag.cy - drag.sy));
+  ctx2.stroke();
+  const club = CLUBS[selClub];
+  const a = shot.a10/10 * Math.PI/180;
+  const v0 = club.base + shot.p * club.pmul;
+  ctx2.fillStyle = "#FFFFFF";
+  let carry = 0;
+  if (club.putt){
+    const dir = Math.cos(a) >= 0 ? 1 : -1;
+    const reach = (v0*v0) / (2 * Math.max(.05, MU[surfAt(hl,myX)]) * G);   // flat-ground estimate
+    carry = reach;
+    for (let i = 1; i <= 9; i++){
+      const px = myX + dir*(i/9)*Math.min(reach, hl.W);
+      ctx2.globalAlpha = 1 - i/11;
+      ctx2.beginPath(); ctx2.arc(sx(px), sy(groundY(hl, px) - BALL_R), 2.3, 0, 6.29); ctx2.fill();
+    }
+  } else {
+    /* full carry preview: the arc all the way to first touch */
+    let px = myX, py = groundY(hl, myX) - BALL_R;
+    let vx = Math.cos(a)*v0, vy = -Math.sin(a)*v0;
+    for (let i = 0; i < 520; i++){
+      vx += hl.wind*WINDF*DT; vy += G*DT; px += vx*DT; py += vy*DT;
+      if (i % 7 === 0){
+        ctx2.globalAlpha = .85 - (i/520)*.45;
+        ctx2.beginPath(); ctx2.arc(sx(px), sy(py), 2.3, 0, 6.29); ctx2.fill();
+      }
+      if (py >= groundY(hl, px) - BALL_R){ carry = Math.abs(px - myX);
+        /* landing marker */
+        ctx2.globalAlpha = .95; ctx2.strokeStyle = "#FFFFFF"; ctx2.lineWidth = 2;
+        const lx = sx(px), ly = sy(groundY(hl,px));
+        ctx2.beginPath(); ctx2.moveTo(lx-5,ly-5); ctx2.lineTo(lx+5,ly+5); ctx2.moveTo(lx+5,ly-5); ctx2.lineTo(lx-5,ly+5); ctx2.stroke();
+        break;
+      }
+      if (px < -40 || px > hl.W + 40){ carry = Math.abs(px - myX); break; }
+    }
+  }
+  ctx2.globalAlpha = 1;
+  const fs = Math.max(12, Math.min(18, 13*SC*1.6))|0;
+  ctx2.font = "700 " + fs + "px 'JetBrains Mono', monospace";
+  ctx2.fillStyle = "#FFFFFF"; ctx2.textAlign = "center";
+  ctx2.shadowColor = "rgba(0,0,0,.5)"; ctx2.shadowBlur = 4;
+  ctx2.fillText(club.name.toUpperCase() + "  ·  " + shot.p + "%  ·  " + Math.round(carry/4) + " m", bx, by - 26 - ballR()*2);
+  ctx2.shadowBlur = 0;
+  /* distance to pin */
+  ctx2.font = "500 " + Math.max(10, fs-3) + "px 'JetBrains Mono', monospace";
+  ctx2.fillStyle = "rgba(255,255,255,.85)";
+  ctx2.fillText(Math.round(Math.abs(hl.holeX - myX)/4) + " m to pin", bx, by + 34);
+}
+
+/* ---------- main loop ---------- */
+let lastT = performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - lastT)/1000); lastT = now;
+  tGlobal += dt;
+  skyPulse += (1 - skyPulse) * Math.min(1, dt*1.2);
+  shake *= Math.pow(.001, dt);
+
+  /* advance shot animation */
+  let animBall = null;
+  if (anim){
+    const a = anim;
+    a.t += dt * (a.fast ? 1.75 : (a.t > 7 ? 2.5 : 1));
+    const path = a.rec.path;
+    while (a.pi < path.length-1 && path[a.pi+1].t <= a.t) a.pi++;
+    const p0 = path[a.pi], p1 = path[Math.min(a.pi+1, path.length-1)];
+    const f = p1.t > p0.t ? clamp((a.t - p0.t)/(p1.t - p0.t), 0, 1) : 1;
+    const bx = p0.x + (p1.x-p0.x)*f, by = p0.y + (p1.y-p0.y)*f;
+    animBall = {x:bx, y:by, isGhost:a.isGhost};
+    fireAnimEvents(a);
+    const spd = Math.hypot(p1.x-p0.x, p1.y-p0.y) / Math.max(1e-4, p1.t-p0.t);
+    const onGr = by > groundY(hl, bx) - BALL_R - 3;
+    if (onGr && spd > 25) AudioFX.setRoll(spd, surfAt(hl, bx)); else AudioFX.rollOff();
+    (a.isGhost ? ghostTrail : trail).push({x:bx, y:by, t:tGlobal});
+    if (a.t >= path[path.length-1].t + .25) endAnim();
+  }
+
+  /* vertical camera (only when the zoomed world is taller than the screen) */
+  if (hl && worldVisH < H){
+    let focusY;
+    if (animBall){
+      focusY = animBall.y;
+    } else {
+      const bGY = groundY(hl, myX) - BALL_R, hGY = groundY(hl, hl.holeX);
+      focusY = Math.abs(bGY - hGY) < worldVisH*0.8 ? (bGY + hGY)/2 : bGY;   // frame ball and pin together when possible
+    }
+    camYT = clamp(focusY - worldVisH*0.55, 0, H - worldVisH);
+    camY += (camYT - camY) * Math.min(1, dt*3.5);
+  } else camY = 0;
+
+  /* draw */
+  ctx2.save();
+  if (shake > .3 && !reducedMotion) ctx2.translate((Math.random()-.5)*shake, (Math.random()-.5)*shake);
+  drawSky();
+  if (hl){
+    drawTerrain();
+    /* trails */
+    for (const [tr, col] of [[trail,"rgba(255,255,255,"],[ghostTrail,"rgba(139,92,246,"]]){
+      for (let i = tr.length-1; i >= 0; i--){
+        const age = tGlobal - tr[i].t;
+        if (age > 1.1){ tr.splice(0, i+1); break; }
+        ctx2.fillStyle = col + (0.5*(1-age/1.1)) + ")";
+        ctx2.fillRect(sx(tr[i].x)-1, sy(tr[i].y)-1, 2.4, 2.4);
+      }
+    }
+    /* resting balls */
+    if (duel && ghost && !(animBall && animBall.isGhost) && !ghost.holed)
+      drawBall(ghost.x, groundY(hl, ghost.x) - BALL_R, true);
+    if (!(animBall && !animBall.isGhost) && !myHoled)
+      drawBall(myX, groundY(hl, myX) - BALL_R, false);
+    if (animBall) drawBall(animBall.x, animBall.y, animBall.isGhost);
+    if (mode === "aim") drawAim(tGlobal);
+  }
+  /* particles */
+  for (let i = particles.length-1; i >= 0; i--){
+    const p = particles[i];
+    p.t += dt; if (p.t > p.life){ particles.splice(i,1); continue; }
+    p.vy += (p.grav ? 500 : 180)*dt;
+    p.x += p.vx*dt; p.y += p.vy*dt;
+    ctx2.globalAlpha = 1 - p.t/p.life;
+    ctx2.fillStyle = p.c;
+    ctx2.fillRect(sx(p.x), sy(p.y), p.r, p.r);
+  }
+  ctx2.globalAlpha = 1;
+  ctx2.restore();
+}
+requestAnimationFrame(frame);
+
+/* ---------- boot: read the link ---------- */
+let pendingIncoming = null;
+function boot(){
+  const hash = location.hash || "";
+  const fin = decodeFinal(hash);
+  const m = decodeMatch(hash);
+  const l = decodeRecap(hash);
+  const g = decodeGhost(hash);
+  if (fin && m){
+    pts = m;
+    hl = null;
+    if (l) $("matchSub").textContent = "Final hole " + l.hole + ": you " + l.you + " – " + l.them + " them.";
+    finishMatch(false);
+    trackEvent("final_opened", {me:pts[0], them:pts[1]});
+    return;
+  }
+  if (g){
+    seed = g.seed;
+    pts = m || [0,0];
+    const probe = makeHole(seed, g.hole);
+    hl = probe; myX = probe.teeX;          // the hole you are about to play, as backdrop
+    const seq = runSequence(probe, g.shots);
+    pendingIncoming = {hole:g.hole, shots:g.shots};
+    $("incTitle").textContent = "Hole " + g.hole + " · Par " + probe.par;
+    $("incSub").textContent = seq.holed
+      ? "Your friend went round in " + seq.strokes + (seq.strokes===1?" stroke":" strokes") + ". Beat it."
+      : "Your friend picked up at " + seq.strokes + ". Surely you can do better.";
+    if (l){
+      const r = $("incRecap"); r.style.display = "";
+      const won = l.you < l.them, lost = l.you > l.them;
+      const vd = won ? "You took hole " + l.hole : lost ? "They took hole " + l.hole : "Hole " + l.hole + " halved";
+      r.innerHTML = "<b class=\"" + (won ? "rWin" : lost ? "rLoss" : "rHalve") + "\">" + vd + "</b>"
+        + "You " + l.you + " \u2013 " + l.them + " them \u00b7 match " + pts[0] + "\u2013" + pts[1];
+    }
+    $("incNext").textContent = g.hole >= HOLES_PER_MATCH
+      ? "Beat their round \u2014 then the feud is settled."
+      : "Beat their round \u2014 then you lead hole " + (g.hole + 1) + ".";
+    $("btnPlay").textContent = "Chase them on hole " + g.hole;
+    updateHUD();
+    mode = "incoming"; showOv("incomingOv");
+    trackEvent("challenge_opened", {hole:g.hole});
+    return;
+  }
+  mode = "title"; showOv("titleOv");
+  hl = makeHole(20260720, 1); myX = hl.teeX;   // demo course as title backdrop
+}
+boot();
+resize();
+</script>
+</body>
+</html>

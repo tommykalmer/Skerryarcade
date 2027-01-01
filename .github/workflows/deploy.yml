@@ -25,15 +25,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check the access token for private game repos
-        env:
-          GAMES_TOKEN: ${{ secrets.GAMES_TOKEN }}
-        run: |
-          if [ -z "$GAMES_TOKEN" ]; then
-            echo "::error::The secret GAMES_TOKEN is missing. Add it under Settings -> Secrets and variables -> Actions (see README)."
-            exit 1
-          fi
-
       - uses: actions/checkout@v4
 
       - name: Ember Vigil
@@ -42,24 +33,17 @@ jobs:
       - name: Ålandsflyg
         uses: actions/checkout@v4
         with: { repository: tommykalmer/alandsflyg, path: _games/alandsflyg }
-      - name: Snowfeud
-        uses: actions/checkout@v4
-        with: { repository: tommykalmer/Snowfeud, path: _games/snowfeud, token: "${{ secrets.GAMES_TOKEN }}" }
-      - name: GolfFeud
-        uses: actions/checkout@v4
-        with: { repository: tommykalmer/Golfrundan, path: _games/golffeud, token: "${{ secrets.GAMES_TOKEN }}" }
 
       - name: Copy the games into the site
         run: |
           mkdir -p dist/play
-          for g in ember-vigil alandsflyg snowfeud golffeud; do
+          for g in ember-vigil alandsflyg; do
             rsync -a --delete \
               --exclude .git --exclude .github --exclude README.md --exclude CNAME \
               --exclude robots.txt --exclude sitemap.xml --exclude coast --exclude promo \
               --exclude demo.mp4 --exclude demo.webm --exclude '*-portal.html' \
               "_games/$g/" "dist/play/$g/"
           done
-          python3 tools/strip_ga.py dist/play/golffeud/play.html dist/play/golffeud/index.html
           du -sh dist/play/*
 
       # Tells the build where the site lives: tommykalmer.github.io/Skerryarcade now,

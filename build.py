@@ -269,7 +269,7 @@ def game_data(ctx):
              "href": ctx.page(g["slug"]), "thumb": ctx.asset("covers/%s-sm.webp" % g["slug"]), "icon": ctx.asset("covers/%s-sq.webp" % g["slug"]),
              "src": ctx.src(g), "orientation": g.get("touchOrientation", "any"), "share": SITE + "/" + g["slug"] + "/",
              "cats": [CAT[c]["name"] for c in g["categories"] if c in CAT], "tags": g.get("tags", []),
-             "isNew": is_new(g), "duo": "two-player" in g["categories"]} for g in GAMES]
+             "isNew": is_new(g), "duo": "two-player" in g["categories"], "deepLink": bool(g.get("deepLink"))} for g in GAMES]
 
 def assets_tags(ctx):
     data = json.dumps({"games": game_data(ctx), "privacy": ctx.page("privacy")}, ensure_ascii=False)

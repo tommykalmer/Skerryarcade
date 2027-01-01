@@ -66,10 +66,8 @@
   {
     "slug": "snowfeud",
     "title": "Snowfeud",
-    "repo": "tommykalmer/Snowfeud",
     "entry": "play.html",
     "accent": "#8C9BFF",
-    "ownSite": "https://snowfeud.com",
     "tagline": "Penguin artillery. Beat the bot, or duel a friend over a link.",
     "summary": "Two penguin teams, two snowy hills and a mountain in between. Drag back, mind the wind and bury the other side in snow.",
     "about": [
@@ -121,15 +119,15 @@
       "Bot rivals"
     ],
     "added": "2026-10-20",
-    "featured": 3
+    "featured": 3,
+    "source": "local",
+    "deepLink": true
   },
   {
     "slug": "golffeud",
     "title": "GolfFeud",
-    "repo": "tommykalmer/Golfrundan",
     "entry": "play.html",
     "accent": "#4FD17E",
-    "ownSite": "https://www.golffeud.com",
     "tagline": "Play a hole, send the link, and your friend chases your ghost.",
     "summary": "Nine-hole golf duels. Pick a club, drag back to swing and add backspin or topspin to stop it on the green.",
     "about": [
@@ -181,7 +179,9 @@
       "Bot rivals"
     ],
     "added": "2026-10-15",
-    "featured": 4
+    "featured": 4,
+    "source": "local",
+    "deepLink": true
   },
   {
     "slug": "alandsflyg",
