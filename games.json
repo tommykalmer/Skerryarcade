@@ -1400,5 +1400,76 @@
     ],
     "added": "2027-01-01",
     "featured": 0
+  },
+  {
+    "slug": "rig-shift",
+    "title": "Rig Shift",
+    "source": "local",
+    "entry": "index.html",
+    "accent": "#FF8F3C",
+    "tagline": "3D truck simulator. Reverse a 16-metre rig into the dock, through town and onto the ferry.",
+    "summary": "A 3D truck and trailer simulator about the hard part: reversing. Back into loading docks, hook up trailers, deliver through town, reverse onto a night ferry and race a rival or a friend on the same phone.",
+    "about": [
+      "Driving an articulated truck is fun. Reversing one is an art. Rig Shift gives you sixteen and a half metres with a hinge in the middle, and the trailer behaves like a real one: turn the wheel left and it swings right.",
+      "New to it? Easy reverse lets you steer the trailer itself while the computer works the wheel. When you're ready, switch to the real trailer and go for three stars. Green lines show where the trailer is heading and turn red before it hits something.",
+      "Start with a straight reverse at the terminal, then swing the trailer in at ninety degrees, back under a parked trailer until the kingpin locks, take the long way through town with traffic around you, and put the rig backwards on the night ferry in the rain with less than a metre on each side.",
+      "Look out from the cab with working mirrors, use the reversing camera or watch from above. In the back-off you race a rival at the next dock, or pass the phone and beat a friend's time. Free roam opens the whole map, with timber, tank and container trailers to hook."
+    ],
+    "features": [
+      "Trailer physics with jackknifing, and an easy mode that steers for you",
+      "Working mirrors, reversing camera and guide lines",
+      "Terminal, town with traffic, harbour and ferry",
+      "Back-off against the computer or a friend on the same phone"
+    ],
+    "controls": [
+      [
+        "Drive",
+        "WASD or arrow keys",
+        "Steering wheel, DRIVE and BACK"
+      ],
+      [
+        "Brake",
+        "The opposite pedal, or Space",
+        "The opposite pedal"
+      ],
+      [
+        "View",
+        "C switches outside, cab and above, drag to look",
+        "Eye button, drag the screen"
+      ],
+      [
+        "Couple",
+        "Back under a trailer. T drops it in free roam",
+        "Back under a trailer. DROP TRAILER in free roam"
+      ],
+      [
+        "Pause",
+        "P or Esc. H is the horn. Gamepads work too",
+        "Pause button"
+      ]
+    ],
+    "facts": {
+      "Genre": "Truck simulator",
+      "Modes": "Timed jobs, back-off, free roam",
+      "Players": "1, or 2 on the same phone",
+      "Progress": "Stars, best times and paint saved in this browser"
+    },
+    "keywords": "truck simulator, truck parking game, trailer reversing game, truck backing simulator, semi truck game 3d, truck driving game online, loading dock game",
+    "touchOrientation": "landscape",
+    "categories": [
+      "simulation",
+      "two-player",
+      "racing"
+    ],
+    "tags": [
+      "Truck",
+      "Simulator",
+      "3D",
+      "Parking",
+      "Driving",
+      "2 Player"
+    ],
+    "added": "2027-01-01",
+    "featured": 0
   }
 ]
