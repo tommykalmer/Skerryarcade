@@ -1258,5 +1258,76 @@
     ],
     "added": "2026-11-19",
     "featured": 0
+  },
+  {
+    "slug": "plow-shift",
+    "title": "Plow Shift",
+    "source": "local",
+    "entry": "index.html",
+    "accent": "#FF9A2E",
+    "tagline": "3D snow plow simulator. Drop the blade, open the roads, race a rival plow.",
+    "summary": "A 3D snow plow simulator. Drive a 16-tonne truck through a snowed-in town, angle the blade, spread salt and clear streets, a parking lot and a road in a blizzard. Race a rival plow or pass the phone to a friend.",
+    "about": [
+      "It snowed all night and the town is waiting. Climb into a plow truck with a four-metre blade and a full tank of salt, and dig it out street by street.",
+      "The snow is real. It builds up on the blade, gets heavy and rolls off the trailing end into a bank along the road. Drive faster and it flies further. Angle the blade left, right or straight across, and lift it to drop the load where you want it.",
+      "Open Main Street before the town wakes up, clear a parking lot around cars somebody left overnight, do the school run with traffic on the road and hold the roads open through a night blizzard. Salt melts what the blade leaves and keeps new snow off, but the tank runs dry.",
+      "In the plow-off two trucks fight over the same lot for ninety seconds. Take on the Rookie or the Pro, or pass the phone and play the same lot one after the other. Stars unlock new paint for the truck."
+    ],
+    "features": [
+      "Snow that piles up, slides and can be pushed anywhere",
+      "Cab view and outside view",
+      "Plow-off against the computer or a friend on the same phone",
+      "Jobs at dawn, by day and in a night blizzard, plus free plowing"
+    ],
+    "controls": [
+      [
+        "Drive",
+        "WASD or arrow keys",
+        "Steering wheel, gas and brake"
+      ],
+      [
+        "Blade",
+        "Space lifts and lowers, Q/E angle it",
+        "BLADE button and the three angle buttons"
+      ],
+      [
+        "Salt",
+        "F",
+        "SALT button"
+      ],
+      [
+        "View",
+        "C switches cab and outside, drag to look",
+        "CAB button, drag the screen"
+      ],
+      [
+        "Pause",
+        "P or Esc. H is the horn. Gamepads work too",
+        "Pause button"
+      ]
+    ],
+    "facts": {
+      "Genre": "Snow plow simulator",
+      "Modes": "Timed jobs, blizzard, plow-off, free plowing",
+      "Players": "1, or 2 on the same phone",
+      "Progress": "Stars, best results and paint saved in this browser"
+    },
+    "keywords": "snow plow simulator, snow plow game, snowplow game 3d, snow removal game, truck simulator online, winter truck game, free snow plow game",
+    "touchOrientation": "landscape",
+    "categories": [
+      "simulation",
+      "two-player",
+      "casual"
+    ],
+    "tags": [
+      "Snow plow",
+      "Simulator",
+      "3D",
+      "Trucks",
+      "Winter",
+      "2 Player"
+    ],
+    "added": "2027-01-01",
+    "featured": 0
   }
 ]
